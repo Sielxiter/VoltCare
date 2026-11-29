@@ -18,6 +18,10 @@
     <tabs>standard-Case</tabs>
     <tabs>standard-report</tabs>
     <tabs>standard-Dashboard</tabs>
+    <tabs>Station__c</tabs>
+    <tabs>Borne__c</tabs>
+    <tabs>Session_Recharge__c</tabs>
+    <tabs>Mesure_Borne__c</tabs>
     <uiType>Lightning</uiType>
     <utilityBar>Voltcare_UtilityBar</utilityBar>
 </CustomApplication>

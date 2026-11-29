@@ -28,6 +28,20 @@ See [Salesforce DX Project Configuration](https://developer.salesforce.com/docs/
 
 Ready to start developing? The [Get Started with Salesforce DX](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_get_started_dx.htm) guide walks you through your first project, from creating a scratch org to creating a simple Apex class or LWC to deploying your code to a sandbox.
 
+## Deploy the VoltCare schema
+
+The deployable VoltCare schema is stored in `force-app/main/default/objects/`. It includes charging stations, charging points, sessions, measurements, integration and notification tracking, standard-object extensions, and the `Borne_Telemetry__e` Platform Event.
+
+From this `salesforce/` directory, authorize your own Salesforce org and run a validation before deployment:
+
+```bash
+sf org login web --alias my-voltcare-org
+sf project deploy start --source-dir force-app/main/default --target-org my-voltcare-org --dry-run
+sf project deploy start --source-dir force-app/main/default --target-org my-voltcare-org
+```
+
+Use a Developer Edition or sandbox org. Deployment creates or updates metadata; it does not insert business data or contain any credentials.
+
 ## Common Salesforce CLI Commands
 
 Here are common CLI commands that you'll use the most:
@@ -55,4 +69,3 @@ Transform your ideas into custom Lightning apps that extend CRM workflows direct
 - [Salesforce CLI Command Reference](https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/)
 - [Salesforce CLI Plugin Development Guide](https://developer.salesforce.com/docs/platform/salesforce-cli-plugin/guide/conceptual-overview.html)
 - [Salesforce VS Code Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
-
