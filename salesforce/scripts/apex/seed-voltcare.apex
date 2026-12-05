@@ -29,13 +29,13 @@ defaultTechnician.Department = 'North';
 update defaultTechnician;
 
 List<Contact> clients = new List<Contact>();
-for (Integer number = 1; number <= 12; number++) {
-    String externalId = 'C' + String.valueOf(1000 + number).substring(1);
-    String suffix = String.valueOf(1000 + number).substring(1);
+for (Integer clientIndex = 1; clientIndex <= 12; clientIndex++) {
+    String externalId = 'C' + String.valueOf(1000 + clientIndex).substring(1);
+    String suffix = String.valueOf(1000 + clientIndex).substring(1);
     clients.add(new Contact(
         External_Id__c = externalId,
-        LastName = 'Demo Client ' + String.valueOf(number),
-        Email = 'client' + String.valueOf(number) + '@voltcare.demo',
+        LastName = 'Demo Client ' + String.valueOf(clientIndex),
+        Email = 'client' + String.valueOf(clientIndex) + '@voltcare.demo',
         Phone = '+212 600 000 ' + suffix
     ));
 }
@@ -44,13 +44,13 @@ upsert clients External_Id__c;
 List<String> sectors = new List<String>{'North', 'South', 'East', 'West'};
 List<Station__c> stations = new List<Station__c>();
 for (Integer index = 0; index < sectors.size(); index++) {
-    Integer number = index + 1;
+    Integer stationIndex = index + 1;
     stations.add(new Station__c(
-        External_Id__c = 'ST' + String.valueOf(1000 + number).substring(1),
+        External_Id__c = 'ST' + String.valueOf(1000 + stationIndex).substring(1),
         Name = 'VoltCare ' + sectors[index] + ' Station',
         Sector__c = sectors[index],
-        City__c = 'Demo City ' + String.valueOf(number),
-        Address__c = String.valueOf(number) + ' VoltCare Avenue'
+        City__c = 'Demo City ' + String.valueOf(stationIndex),
+        Address__c = String.valueOf(stationIndex) + ' VoltCare Avenue'
     ));
 }
 upsert stations External_Id__c;
@@ -69,16 +69,16 @@ for (Station__c station : [
 }
 
 List<Borne__c> chargingPoints = new List<Borne__c>();
-for (Integer number = 1; number <= 12; number++) {
-    Integer stationNumber = ((number - 1) / 3) + 1;
-    String borneExternalId = 'B' + String.valueOf(1000 + number).substring(1);
+for (Integer chargingPointIndex = 1; chargingPointIndex <= 12; chargingPointIndex++) {
+    Integer stationIndex = ((chargingPointIndex - 1) / 3) + 1;
+    String borneExternalId = 'B' + String.valueOf(1000 + chargingPointIndex).substring(1);
     chargingPoints.add(new Borne__c(
         External_Id__c = borneExternalId,
-        Name = 'Charging Point ' + String.valueOf(1000 + number).substring(1),
-        Station__c = stationIdByExternalId.get('ST' + String.valueOf(1000 + stationNumber).substring(1)),
-        Power__c = number <= 6 ? 22 : 50,
+        Name = 'Charging Point ' + String.valueOf(1000 + chargingPointIndex).substring(1),
+        Station__c = stationIdByExternalId.get('ST' + String.valueOf(1000 + stationIndex).substring(1)),
+        Power__c = chargingPointIndex <= 6 ? 22 : 50,
         Status__c = 'Disponible',
-        Last_Communication__c = System.now().addMinutes(-number)
+        Last_Communication__c = System.now().addMinutes(-chargingPointIndex)
     ));
 }
 upsert chargingPoints External_Id__c;
@@ -112,28 +112,28 @@ for (Contact client : [
 Datetime nowTime = System.now();
 List<Session_Recharge__c> sessions = new List<Session_Recharge__c>();
 List<Mesure_Borne__c> measurements = new List<Mesure_Borne__c>();
-for (Integer number = 1; number <= 12; number++) {
-    String suffix = String.valueOf(1000 + number).substring(1);
+for (Integer recordIndex = 1; recordIndex <= 12; recordIndex++) {
+    String suffix = String.valueOf(1000 + recordIndex).substring(1);
     String borneExternalId = 'B' + suffix;
     String clientExternalId = 'C' + suffix;
-    Datetime startTime = nowTime.addDays(-number).addHours(-2);
+    Datetime startTime = nowTime.addDays(-recordIndex).addHours(-2);
     sessions.add(new Session_Recharge__c(
         External_Id__c = 'SEED-SESSION-' + suffix,
         Borne__c = chargingPointIdByExternalId.get(borneExternalId),
         Client__c = clientIdByExternalId.get(clientExternalId),
         Start_Time__c = startTime,
         End_Time__c = startTime.addMinutes(75),
-        Energy__c = 12 + number,
+        Energy__c = 12 + recordIndex,
         Status__c = 'Terminée'
     ));
     measurements.add(new Mesure_Borne__c(
         External_Id__c = 'SEED-MEASUREMENT-' + suffix,
         Borne__c = chargingPointIdByExternalId.get(borneExternalId),
         Timestamp__c = startTime.addMinutes(30),
-        Temperature__c = 28 + number,
+        Temperature__c = 28 + recordIndex,
         Voltage__c = 230,
-        Current__c = number <= 6 ? 16 : 32,
-        Energy__c = 6 + number
+        Current__c = recordIndex <= 6 ? 16 : 32,
+        Energy__c = 6 + recordIndex
     ));
 }
 upsert sessions External_Id__c;
