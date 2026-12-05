@@ -13,7 +13,7 @@ Salesforce is the central source of truth. Standard objects are reused; custom o
 | Name | Text | Station name |
 | External_Id__c | Text, Unique, External ID | External station identifier |
 | City__c | Text | City |
-| Sector__c | Text | Technician-routing sector, matched against User.Department |
+| Routing_Sector__c | Text | Technician-routing sector, matched against User.Department |
 | Address__c | Text | Physical address |
 | Location__c | Geolocation | Latitude and longitude |
 
@@ -119,7 +119,7 @@ Maintenance types: `Preventive`, `Corrective`. Use OwnerId for technician assign
 | Department | Text (standard) — technician-routing sector for the MVP |
 | Telegram_Chat_Id__c | Text (custom; restricted access) |
 
-Use Profiles and Permission Sets for access. The implemented MVP assignment matches Station__c.Sector__c with User.Department for eligible active technicians. Sector values and selection/fallback rules need approval. Telegram recipients must start the bot and consent to notifications.
+Use Profiles and Permission Sets for access. The implemented MVP assignment matches Station__c.Routing_Sector__c with User.Department for eligible active technicians. Sector values and selection/fallback rules need approval. Telegram recipients must start the bot and consent to notifications.
 
 ## 9. Integration_Log__c — Integration log
 

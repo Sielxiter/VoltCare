@@ -118,7 +118,7 @@
             <field>Department</field>
             <operator>EqualTo</operator>
             <value>
-                <elementReference>Get_Station.Sector__c</elementReference>
+                <elementReference>Get_Station.Routing_Sector__c</elementReference>
             </value>
         </filters>
         <getFirstRecordOnly>true</getFirstRecordOnly>

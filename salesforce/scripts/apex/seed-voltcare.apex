@@ -48,7 +48,7 @@ for (Integer index = 0; index < sectors.size(); index++) {
     stations.add(new Station__c(
         External_Id__c = 'ST' + String.valueOf(1000 + stationIndex).substring(1),
         Name = 'VoltCare ' + sectors[index] + ' Station',
-        Sector__c = sectors[index],
+        Routing_Sector__c = sectors[index],
         City__c = 'Demo City ' + String.valueOf(stationIndex),
         Address__c = String.valueOf(stationIndex) + ' VoltCare Avenue'
     ));

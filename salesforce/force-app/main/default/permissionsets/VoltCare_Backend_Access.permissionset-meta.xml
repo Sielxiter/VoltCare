@@ -3,8 +3,12 @@
     <description>Read and write access required for VoltCare IoT event processing.</description>
     <fieldPermissions><editable>true</editable><field>Borne__c.Last_Communication__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Borne__c.Last_Status_Timestamp__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Borne__c.Power__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Borne__c.Status__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Contact.External_Id__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Station__c.Address__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Station__c.City__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Station__c.Routing_Sector__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Mesure_Borne__c.Borne__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Mesure_Borne__c.Current__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Mesure_Borne__c.Energy__c</field><readable>true</readable></fieldPermissions>

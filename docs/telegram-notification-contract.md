@@ -8,7 +8,7 @@ Case creation → Flow assigns technician by sector → asynchronous Apex callou
 ## Data model
 - User.Department (standard Text): technician-routing sector for the MVP.
 - User.Telegram_Chat_Id__c (Text, restricted access): new field; technician must first start the bot and consent to notifications.
-- Station sector mapping must be finalized.
+- Station__c.Routing_Sector__c is matched against User.Department; sector values must be finalized.
 
 ## API
 POST `https://api.telegram.org/bot{BOT_TOKEN}/sendMessage`
