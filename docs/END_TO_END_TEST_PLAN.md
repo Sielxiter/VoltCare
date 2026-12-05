@@ -9,7 +9,7 @@ synthetic demo data such as `C001` through `C012`.
 2. Set the simulator to `CHARGER_COUNT=1` and `FIXED_TEST_CLIENT=true` while
    checking the North technician flow.
 3. Confirm `B001` belongs to a North-sector Station and the Test Technician has
-   `Sector__c = North`.
+   `Department = North`.
 
 ## Event pipeline
 

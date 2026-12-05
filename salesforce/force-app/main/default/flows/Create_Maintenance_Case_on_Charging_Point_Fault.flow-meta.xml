@@ -115,7 +115,7 @@
             </value>
         </filters>
         <filters>
-            <field>Sector__c</field>
+            <field>Department</field>
             <operator>EqualTo</operator>
             <value>
                 <elementReference>Get_Station.Sector__c</elementReference>

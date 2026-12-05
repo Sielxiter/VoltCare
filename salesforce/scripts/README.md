@@ -11,11 +11,12 @@ Creates reusable demo data for the VoltCare application:
 - 3 open corrective maintenance Cases
 
 It also assigns the existing active user with email `androabe8@gmail.com` to the
-`North` sector. Change `technicianEmail` at the top of the script if necessary.
+`North` sector, stored in the standard User **Department** field. Change
+`technicianEmail` at the top of the script if necessary.
 
 The script does not create Salesforce Users. Creating users needs a valid licence
 and profile, so create the technicians manually in Setup, then set each user's
-`Sector__c` value. For sector routing, add at least one active technician for
+**Department** to their sector name. For sector routing, add at least one active technician for
 every sector where you want automatic Case assignment.
 
 Run it manually from the `salesforce` folder:

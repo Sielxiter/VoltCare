@@ -12,7 +12,7 @@
 String technicianEmail = 'androabe8@gmail.com';
 
 List<User> technicians = [
-    SELECT Id, Name, Email, IsActive, Sector__c
+    SELECT Id, Name, Email, IsActive, Department
     FROM User
     WHERE Email = :technicianEmail AND IsActive = true
     LIMIT 1
@@ -24,7 +24,8 @@ if (technicians.isEmpty()) {
     );
 }
 User defaultTechnician = technicians[0];
-defaultTechnician.Sector__c = 'North';
+// For this MVP, the standard Department field stores the technician's sector.
+defaultTechnician.Department = 'North';
 update defaultTechnician;
 
 List<Contact> clients = new List<Contact>();
