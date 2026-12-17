@@ -1,0 +1,35 @@
+<template>
+    <div class="layout">
+        <div class="panel">
+            <h2>Report a problem</h2>
+            <lightning-input label="Subject" name="subject" value={subject} max-length="255" required onchange={handleChange}></lightning-input>
+            <lightning-combobox label="Charging point (optional)" name="borneId" value={borneId} options={pointOptions} onchange={handleChange}></lightning-combobox>
+            <lightning-textarea label="Description" name="description" value={description} max-length="32000" required onchange={handleChange}></lightning-textarea>
+            <template lwc:if={submitError}><p role="alert">{submitError}</p></template>
+            <template lwc:if={message}><p role="status">{message}</p></template>
+            <lightning-button class="slds-m-top_small" variant="brand" label="Send report" onclick={submit} disabled={submitting}></lightning-button>
+        </div>
+        <section class="panel">
+            <h2>Your cases</h2>
+            <p lwc:if={loading} role="status" class="muted">Loading…</p>
+            <p lwc:if={error} role="alert">{error}</p>
+            <p lwc:if={empty} class="muted">No support cases yet.</p>
+            <div lwc:if={hasCases} class="table-wrap">
+                <table>
+                    <thead><tr><th>Number</th><th>Subject</th><th>Opened</th><th>Priority</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <template for:each={cases} for:item="item">
+                            <tr key={item.Id}>
+                                <td>{item.CaseNumber}</td>
+                                <td>{item.Subject}</td>
+                                <td><lightning-formatted-date-time value={item.CreatedDate} year="numeric" month="short" day="2-digit"></lightning-formatted-date-time></td>
+                                <td>{item.Priority}</td>
+                                <td>{item.Status}</td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</template>

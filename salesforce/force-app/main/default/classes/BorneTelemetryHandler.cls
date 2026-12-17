@@ -39,6 +39,7 @@ public with sharing class BorneTelemetryHandler {
             SELECT Id, External_Id__c, Status__c, Last_Communication__c, Last_Status_Timestamp__c
             FROM Borne__c
             WHERE External_Id__c IN :borneExternalIds
+            FOR UPDATE
         ]) {
             borneByExternalId.put(borne.External_Id__c, borne);
         }
@@ -117,7 +118,7 @@ public with sharing class BorneTelemetryHandler {
             } else if (event.Event_Type__c == FAULT) {
                 wasHandled = processFault(event, borne, sessionByExternalId, sessionsToUpdate);
             } else if (event.Event_Type__c == STATUS_CHANGED) {
-                wasHandled = processStatusChanged(event, borne);
+                wasHandled = processStatusChanged(event, borne, sessionByExternalId);
             }
 
             if (wasHandled) {
@@ -198,6 +199,11 @@ public with sharing class BorneTelemetryHandler {
         }
 
         if (!sessionByExternalId.containsKey(event.Session_Id__c)) {
+            // The point is already in use (e.g. started from the customer portal):
+            // consume the event without opening a second session.
+            if (hasActiveSession(borne.Id, sessionByExternalId)) {
+                return true;
+            }
             Session_Recharge__c session = new Session_Recharge__c(
                 External_Id__c = event.Session_Id__c,
                 Borne__c = borne.Id,
@@ -230,7 +236,7 @@ public with sharing class BorneTelemetryHandler {
         if (session.Id != null) {
             sessionsToUpdate.put(session.Id, session);
         }
-        if (borne.Status__c != 'Hors service') {
+        if (borne.Status__c != 'Hors service' && !hasActiveSession(borne.Id, sessionByExternalId)) {
             setStatusIfNewer(borne, 'Disponible', event.Timestamp__c);
         }
         return true;
@@ -259,15 +265,31 @@ public with sharing class BorneTelemetryHandler {
         return true;
     }
 
-    private static Boolean processStatusChanged(Borne_Telemetry__e event, Borne__c borne) {
+    private static Boolean processStatusChanged(
+        Borne_Telemetry__e event,
+        Borne__c borne,
+        Map<String, Session_Recharge__c> sessionByExternalId
+    ) {
         if (event.Status__c != 'Disponible' && event.Status__c != 'En charge' && event.Status__c != 'Hors service') {
             return false;
         }
         if (borne.Status__c == 'Hors service' && event.Status__c == 'Disponible') {
             return false;
         }
+        if (event.Status__c == 'Disponible' && hasActiveSession(borne.Id, sessionByExternalId)) {
+            return true;
+        }
         setStatusIfNewer(borne, event.Status__c, event.Timestamp__c);
         return true;
+    }
+
+    private static Boolean hasActiveSession(Id borneId, Map<String, Session_Recharge__c> sessionByExternalId) {
+        for (Session_Recharge__c session : sessionByExternalId.values()) {
+            if (session.Borne__c == borneId && session.Status__c == 'En cours') {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void updateLastCommunication(Borne__c borne, Datetime timestamp) {

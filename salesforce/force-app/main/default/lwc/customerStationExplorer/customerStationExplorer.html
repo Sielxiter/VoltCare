@@ -1,0 +1,122 @@
+<template>
+    <div class="workspace">
+        <aside class="sidebar">
+            <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M13 2 5 14h6l-1 8 9-13h-6z" fill="#fff"></path></svg></span>VoltCare</div>
+            <nav aria-label="Customer portal">
+                <template for:each={navItems} for:item="item">
+                    <button key={item.id} type="button" class={item.css} aria-current={item.current} data-view={item.id} onclick={navigate}>
+                        <lightning-icon icon-name={item.icon} size="x-small" alternative-text=""></lightning-icon>{item.label}
+                    </button>
+                </template>
+            </nav>
+        </aside>
+
+        <main class="main">
+            <h1>{title}</h1>
+            <p lwc:if={loading} role="status" class="muted">Loading…</p>
+            <p lwc:if={error} role="alert" class="notice">{error}</p>
+
+            <template lwc:if={showOverview}>
+                <template lwc:if={activeSession}>
+                    <section class="now charging">
+                        <div>
+                            <h2>Charging at {activeSession.stationName}</h2>
+                            <p>{activeSession.borneName}, since <lightning-formatted-date-time value={activeSession.startTime} month="short" day="2-digit" hour="2-digit" minute="2-digit"></lightning-formatted-date-time></p>
+                        </div>
+                        <button type="button" class="primary" data-view="sessions" onclick={navigate}>Manage session</button>
+                    </section>
+                </template>
+                <template lwc:else>
+                    <section class="now">
+                        <div>
+                            <h2>{availableCount} of {pointCount} charging points are free</h2>
+                            <p>You have no session running.</p>
+                        </div>
+                        <button type="button" class="primary" data-view="stations" onclick={navigate}>Start charging</button>
+                    </section>
+                </template>
+
+                <div class="columns">
+                    <section class="panel">
+                        <div class="panel-head">
+                            <h2>Availability by station</h2>
+                            <span class="legend"><i class="free"></i>Available<i class="busy"></i>In use<i class="down"></i>Out of service</span>
+                        </div>
+                        <template for:each={stationCards} for:item="station">
+                            <button key={station.id} type="button" class="line" data-view="stations" data-id={station.id} onclick={navigate}>
+                                <span class="grow"><strong>{station.name}</strong><small>{station.city}</small></span>
+                                        <span class="bays">
+                                            <template for:each={station.chargingPoints} for:item="point">
+                                                <span key={point.id} class={point.bayCss} title={point.description}>{point.shortName}</span>
+                                            </template>
+                                        </span>
+                            </button>
+                        </template>
+                    </section>
+
+                    <div class="stack">
+                        <section class="panel">
+                            <div class="panel-head"><h2>Last sessions</h2><button type="button" class="link" data-view="sessions" onclick={navigate}>View all</button></div>
+                            <template for:each={recentSessions} for:item="session">
+                                <div key={session.id} class="line">
+                                    <span class="grow"><strong>{session.stationName}</strong><small><lightning-formatted-date-time value={session.startTime} month="short" day="2-digit" hour="2-digit" minute="2-digit"></lightning-formatted-date-time></small></span>
+                                    <span class="amount">{session.energyLabel}</span>
+                                </div>
+                            </template>
+                            <p lwc:if={noRecentSessions} class="muted">Your finished sessions will be listed here.</p>
+                        </section>
+                        <section class="panel">
+                            <div class="panel-head"><h2>Open support cases</h2><button type="button" class="link" data-view="cases" onclick={navigate}>Report a problem</button></div>
+                            <template for:each={openCases} for:item="item">
+                                <div key={item.Id} class="line">
+                                    <span class="grow"><strong>{item.Subject}</strong><small>Case {item.CaseNumber}</small></span>
+                                    <span class="muted">{item.Status}</span>
+                                </div>
+                            </template>
+                            <p lwc:if={noOpenCases} class="muted">No open cases.</p>
+                        </section>
+                    </div>
+                </div>
+            </template>
+
+            <template lwc:if={showStations}>
+                <p lwc:if={actionError} role="alert" class="notice">{actionError}</p>
+                <input type="search" class="search" placeholder="Search by name, city or address" aria-label="Search stations" oninput={handleSearch} />
+                <div class="columns">
+                    <div class="stations">
+                        <template for:each={visibleStations} for:item="station">
+                            <button key={station.id} type="button" class={station.css} aria-pressed={station.pressed} data-id={station.id} onclick={selectStation}>
+                                <strong>{station.name}</strong>
+                                <small>{station.address}, {station.city}</small>
+                                        <span class="bays">
+                                            <template for:each={station.chargingPoints} for:item="point">
+                                                <span key={point.id} class={point.bayCss} title={point.description}>{point.shortName}</span>
+                                            </template>
+                                        </span>
+                                <span class="free-count">{station.availablePoints} of {station.totalPoints} free</span>
+                            </button>
+                        </template>
+                        <p lwc:if={noMatch} class="muted">No station matches your search.</p>
+                    </div>
+                    <template lwc:if={selectedStation}>
+                        <section class="panel">
+                            <div class="panel-head"><div><h2>{selectedStation.name}</h2><small>{selectedStation.address}, {selectedStation.city}</small></div></div>
+                            <p lwc:if={activeSession} class="notice info">Stop your current session before starting another one.</p>
+                            <template for:each={selectedStation.chargingPoints} for:item="point">
+                                <div key={point.id} class="line">
+                                    <span class={point.bayCss}>{point.shortName}</span>
+                                    <span class="grow"><strong>{point.name}</strong><small>{point.power} kW</small></span>
+                                    <template lwc:if={point.canStart}><button type="button" class="primary small" data-id={point.id} onclick={startCharging} disabled={starting}>Start</button></template>
+                                    <template lwc:else><span class={point.tagCss}>{point.statusLabel}</span></template>
+                                </div>
+                            </template>
+                        </section>
+                    </template>
+                </div>
+            </template>
+
+            <template lwc:if={showSessions}><c-customer-sessions></c-customer-sessions></template>
+            <template lwc:if={showCases}><c-customer-cases></c-customer-cases></template>
+        </main>
+    </div>
+</template>

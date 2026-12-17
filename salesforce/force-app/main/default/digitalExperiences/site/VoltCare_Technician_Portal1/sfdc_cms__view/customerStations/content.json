@@ -1,0 +1,75 @@
+{
+  "type" : "sfdc_cms__view",
+  "title" : "Customer Stations",
+  "contentBody" : {
+    "component" : {
+      "children" : [ {
+        "children" : [ {
+          "attributes" : {
+            "backgroundImageConfig" : "",
+            "backgroundImageOverlay" : "rgba(0,0,0,0)",
+            "componentSpacerSize" : "",
+            "dxpStyle" : {
+              "padding" : {
+                "bottom" : "0px",
+                "left" : "0px",
+                "right" : "0px",
+                "top" : "0px"
+              }
+            },
+            "layoutDirectionDesktop" : "row",
+            "layoutDirectionMobile" : "column",
+            "layoutDirectionTablet" : "column",
+            "maxContentWidth" : "",
+            "sectionColumnGutterWidth" : "",
+            "sectionConfig" : "{\"UUID\":\"8a6d8f1c-13db-4e3d-8f9a-7c2e50f1a111\",\"columns\":[{\"UUID\":\"6d4a3e21-0b6c-4f77-9e22-5d8f4a2b2222\",\"columnName\":\"Column 1\",\"columnKey\":\"customerStations\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+            "sectionMinHeight" : "",
+            "sectionVerticalAlign" : "flex-start"
+          },
+          "children" : [ {
+            "children" : [ {
+              "attributes" : { },
+              "definition" : "c:customerStationExplorer",
+              "id" : "4f9b6e32-2a11-4d88-9c44-1e7a6b3c3333",
+              "type" : "component"
+            } ],
+            "id" : "6d4a3e21-0b6c-4f77-9e22-5d8f4a2b2222",
+            "name" : "customerStations",
+            "title" : "Customer Stations",
+            "type" : "region"
+          } ],
+          "definition" : "community_layout:section",
+          "id" : "8a6d8f1c-13db-4e3d-8f9a-7c2e50f1a111",
+          "type" : "component"
+        } ],
+        "id" : "2c7e5a91-4d33-4b8a-a8f1-9d6c4e7b4444",
+        "name" : "content",
+        "title" : "Content",
+        "type" : "region"
+      }, {
+        "children" : [ {
+          "attributes" : {
+            "customHeadTags" : "",
+            "description" : "",
+            "pageTitle" : "Customer Stations",
+            "recordId" : "{!recordId}"
+          },
+          "definition" : "community_builder:seoAssistant",
+          "id" : "9b1f5d42-7c33-4a8e-b6d1-2f9c4e7a6666",
+          "type" : "component"
+        } ],
+        "id" : "5e8a2c71-3d44-4f90-a7b2-6c1e9d8f7777",
+        "name" : "sfdcHiddenRegion",
+        "title" : "sfdcHiddenRegion",
+        "type" : "region"
+      } ],
+      "definition" : "community_layout:sldsFlexibleLayout",
+      "id" : "7e2b4c68-1a55-4f90-b3d2-6c8a9e5f5555",
+      "type" : "component"
+    },
+    "dataProviders" : [ ],
+    "themeLayoutType" : "Inner",
+    "viewType" : "custom-stations"
+  },
+  "urlName" : "customer-stations"
+}

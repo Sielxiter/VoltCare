@@ -1,0 +1,10 @@
+:host { display:block; }
+.panel { background:#fff; border:1px solid #e4ebf3; border-radius:12px; padding:22px 24px; margin-bottom:20px; }
+h2 { font-size:17px; font-weight:700; margin-bottom:16px; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th { text-align:left; font-weight:500; color:#65768c; padding:0 12px 8px 0; }
+td { padding:11px 12px 11px 0; border-top:1px solid #edf1f6; }
+.muted { color:#65768c; }
+[role=alert] { color:#a1261d; }
+.active { display:flex; justify-content:space-between; align-items:center; gap:16px; background:#e9f8f1; border-color:#b8ead1; }

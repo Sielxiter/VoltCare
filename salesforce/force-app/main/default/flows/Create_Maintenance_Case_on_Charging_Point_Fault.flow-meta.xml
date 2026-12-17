@@ -58,6 +58,12 @@
         <inputAssignments>
             <field>OwnerId</field>
             <value>
+                <elementReference>Get_Maintenance_Queue.Id</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Assigned_Technician__c</field>
+            <value>
                 <elementReference>Get_Technician.Id</elementReference>
             </value>
         </inputAssignments>
@@ -104,25 +110,53 @@
         <locationY>0</locationY>
         <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
         <connector>
-            <targetReference>Create_Maintenance_Case</targetReference>
+            <targetReference>Get_Maintenance_Queue</targetReference>
         </connector>
         <filterLogic>and</filterLogic>
         <filters>
-            <field>IsActive</field>
+            <field>Contact_Type__c</field>
             <operator>EqualTo</operator>
             <value>
-                <booleanValue>true</booleanValue>
+                <stringValue>Technician</stringValue>
             </value>
         </filters>
         <filters>
-            <field>Department</field>
+            <field>Sector__c</field>
             <operator>EqualTo</operator>
             <value>
                 <elementReference>Get_Station.Routing_Sector__c</elementReference>
             </value>
         </filters>
         <getFirstRecordOnly>true</getFirstRecordOnly>
-        <object>User</object>
+        <object>Contact</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordLookups>
+        <name>Get_Maintenance_Queue</name>
+        <label>Get Maintenance Queue</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Create_Maintenance_Case</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>DeveloperName</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>Maintenance_Queue</stringValue>
+            </value>
+        </filters>
+        <filters>
+            <field>Type</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>Queue</stringValue>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Group</object>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordLookups>
     <start>

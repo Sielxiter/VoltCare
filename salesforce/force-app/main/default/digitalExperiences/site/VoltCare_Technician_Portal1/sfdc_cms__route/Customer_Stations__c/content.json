@@ -1,0 +1,12 @@
+{
+  "type" : "sfdc_cms__route",
+  "title" : "Customer Stations",
+  "contentBody" : {
+    "activeViewId" : "customerStations",
+    "configurationTags" : [ ],
+      "pageAccess" : "RequiresLogin",
+    "routeType" : "custom-stations",
+    "urlPrefix" : "stations"
+  },
+  "urlName" : "customer-stations"
+}

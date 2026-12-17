@@ -2,31 +2,37 @@
  * VoltCare demo-data initializer.
  *
  * Run after deploying the VoltCare metadata:
- *   sf apex run --file scripts/apex/seed-voltcare.apex --target-org YOUR_ORG_ALIAS
+ *   sf apex run --file scripts/apex/seed-voltcare.apex --target-org VoltCare
  *
  * It is safe to run again. Records with External ID fields are upserted.
- * Salesforce Users are intentionally not created here: their licence and profile
- * must be selected by an administrator in Salesforce Setup.
+ * Portal login Users are intentionally not created here: their licence and profile
+ * must be selected by an administrator in Salesforce Setup. The script does create
+ * the Contact record used for the future Test Technician portal account.
  */
 
-String technicianEmail = 'androabe8@gmail.com';
-
-List<User> technicians = [
-    SELECT Id, Name, Email, IsActive, Department
-    FROM User
-    WHERE Email = :technicianEmail AND IsActive = true
-    LIMIT 1
-];
-if (technicians.isEmpty()) {
-    throw new IllegalArgumentException(
-        'No active technician was found for ' + technicianEmail +
-        '. Create the technician user first, then run this script again.'
-    );
+List<Account> accounts = new List<Account>();
+for (Integer accountIndex = 1; accountIndex <= 12; accountIndex++) {
+    String suffix = String.valueOf(1000 + accountIndex).substring(1);
+    accounts.add(new Account(
+        External_Id__c = 'ACC-C' + suffix,
+        Name = 'Demo Customer Account ' + suffix
+    ));
 }
-User defaultTechnician = technicians[0];
-// For this MVP, the standard Department field stores the technician's sector.
-defaultTechnician.Department = 'North';
-update defaultTechnician;
+accounts.add(new Account(
+    External_Id__c = 'ACC-VOLTCARE-FIELD',
+    Name = 'VoltCare Field Operations'
+));
+upsert accounts External_Id__c;
+
+Map<String, Id> accountIdByExternalId = new Map<String, Id>();
+for (Account accountRecord : [
+    SELECT Id, External_Id__c
+    FROM Account
+    WHERE External_Id__c LIKE 'ACC-C%'
+    OR External_Id__c = 'ACC-VOLTCARE-FIELD'
+]) {
+    accountIdByExternalId.put(accountRecord.External_Id__c, accountRecord.Id);
+}
 
 List<Contact> clients = new List<Contact>();
 for (Integer clientIndex = 1; clientIndex <= 12; clientIndex++) {
@@ -34,12 +40,31 @@ for (Integer clientIndex = 1; clientIndex <= 12; clientIndex++) {
     String suffix = String.valueOf(1000 + clientIndex).substring(1);
     clients.add(new Contact(
         External_Id__c = externalId,
+        AccountId = accountIdByExternalId.get('ACC-C' + suffix),
         LastName = 'Demo Client ' + String.valueOf(clientIndex),
+        Contact_Type__c = 'Customer',
         Email = 'client' + String.valueOf(clientIndex) + '@voltcare.demo',
         Phone = '+212 600 000 ' + suffix
     ));
 }
 upsert clients External_Id__c;
+
+Contact technicianContact = new Contact(
+    External_Id__c = 'T001',
+    AccountId = accountIdByExternalId.get('ACC-VOLTCARE-FIELD'),
+    LastName = 'Test Technician',
+    Contact_Type__c = 'Technician',
+    Sector__c = 'North',
+    Email = 'technician.portal@voltcare.demo',
+    Phone = '+212 600 000 901'
+);
+upsert technicianContact External_Id__c;
+Id testTechnicianContactId = [
+    SELECT Id
+    FROM Contact
+    WHERE External_Id__c = 'T001'
+    LIMIT 1
+].Id;
 
 List<String> sectors = new List<String>{'North', 'South', 'East', 'West'};
 List<Station__c> stations = new List<Station__c>();
@@ -109,6 +134,15 @@ for (Contact client : [
     clientIdByExternalId.put(client.External_Id__c, client.Id);
 }
 
+Map<Id, Id> clientIdByChargingPointId = new Map<Id, Id>();
+for (Integer chargingPointIndex = 1; chargingPointIndex <= 12; chargingPointIndex++) {
+    String suffix = String.valueOf(1000 + chargingPointIndex).substring(1);
+    clientIdByChargingPointId.put(
+        chargingPointIdByExternalId.get('B' + suffix),
+        clientIdByExternalId.get('C' + suffix)
+    );
+}
+
 Datetime nowTime = System.now();
 List<Session_Recharge__c> sessions = new List<Session_Recharge__c>();
 List<Mesure_Borne__c> measurements = new List<Mesure_Borne__c>();
@@ -144,14 +178,38 @@ Set<Id> seededCaseChargingPoints = new Set<Id>{
     chargingPointIdByExternalId.get('B005'),
     chargingPointIdByExternalId.get('B008')
 };
+List<Group> maintenanceQueues = [
+    SELECT Id
+    FROM Group
+    WHERE Type = 'Queue'
+    AND DeveloperName = 'Maintenance_Queue'
+    LIMIT 1
+];
+if (maintenanceQueues.isEmpty()) {
+    throw new IllegalArgumentException(
+        'Maintenance Queue was not found. Deploy Maintenance_Queue.queue-meta.xml first.'
+    );
+}
+Id maintenanceQueueId = maintenanceQueues[0].Id;
+
 Set<Id> chargingPointsWithSeededCases = new Set<Id>();
+List<Case> existingCasesToUpdate = new List<Case>();
 for (Case existingCase : [
-    SELECT Borne__c
+    SELECT Id, Borne__c
     FROM Case
     WHERE Borne__c IN :seededCaseChargingPoints
     AND Subject = 'Seeded maintenance example'
 ]) {
     chargingPointsWithSeededCases.add(existingCase.Borne__c);
+    existingCasesToUpdate.add(new Case(
+        Id = existingCase.Id,
+        OwnerId = maintenanceQueueId,
+        Assigned_Technician__c = testTechnicianContactId,
+        ContactId = clientIdByChargingPointId.get(existingCase.Borne__c)
+    ));
+}
+if (!existingCasesToUpdate.isEmpty()) {
+    update existingCasesToUpdate;
 }
 
 List<Case> casesToInsert = new List<Case>();
@@ -164,7 +222,9 @@ for (Id chargingPointId : seededCaseChargingPoints) {
             Priority = 'Medium',
             Maintenance_Type__c = 'Corrective',
             Borne__c = chargingPointId,
-            OwnerId = defaultTechnician.Id,
+            ContactId = clientIdByChargingPointId.get(chargingPointId),
+            Assigned_Technician__c = testTechnicianContactId,
+            OwnerId = maintenanceQueueId,
             Description = 'Demo maintenance Case created by seed-voltcare.apex.'
         ));
     }

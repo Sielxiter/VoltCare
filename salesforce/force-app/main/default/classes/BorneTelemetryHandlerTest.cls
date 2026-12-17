@@ -124,4 +124,42 @@ private class BorneTelemetryHandlerTest {
         System.assertEquals('Interrompue', session.Status__c);
         System.assertEquals('Hors service', updatedBorne.Status__c);
     }
+
+    @IsTest
+    static void activeSessionBlocksSecondSessionAndAvailableStatus() {
+        Borne__c borne = [SELECT Id FROM Borne__c WHERE External_Id__c = 'B001'];
+        Contact client = [SELECT Id FROM Contact WHERE External_Id__c = 'CLIENT-001'];
+        borne.Status__c = 'En charge';
+        update borne;
+        insert new Session_Recharge__c(
+            External_Id__c = 'PORTAL-SESSION-001',
+            Borne__c = borne.Id,
+            Client__c = client.Id,
+            Start_Time__c = Datetime.newInstanceGMT(2026, 12, 1, 14, 0, 0),
+            Status__c = 'En cours'
+        );
+
+        Test.startTest();
+        EventBus.publish(new Borne_Telemetry__e(
+            Message_Id__c = 'message-second-start-001',
+            Borne_Id__c = 'B001',
+            Event_Type__c = 'SESSION_STARTED',
+            Status__c = 'En charge',
+            Session_Id__c = 'SIMULATED-SESSION-001',
+            Client_Id__c = 'CLIENT-001',
+            Timestamp__c = Datetime.newInstanceGMT(2026, 12, 1, 14, 5, 0)
+        ));
+        EventBus.publish(new Borne_Telemetry__e(
+            Message_Id__c = 'message-available-001',
+            Borne_Id__c = 'B001',
+            Event_Type__c = 'STATUS_CHANGED',
+            Status__c = 'Disponible',
+            Timestamp__c = Datetime.newInstanceGMT(2026, 12, 1, 14, 10, 0)
+        ));
+        Test.stopTest();
+
+        System.assertEquals(1, [SELECT Count() FROM Session_Recharge__c]);
+        System.assertEquals('En charge', [SELECT Status__c FROM Borne__c WHERE Id = :borne.Id].Status__c);
+        System.assertEquals(2, [SELECT Count() FROM Processed_Event__c]);
+    }
 }

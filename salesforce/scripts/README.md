@@ -4,20 +4,16 @@
 
 Creates reusable demo data for the VoltCare application:
 
-- 12 client Contacts (`C001` through `C012`)
+- 12 customer Accounts and 12 customer Contacts (`C001` through `C012`)
+- 1 VoltCare Field Operations Account and 1 Test Technician Contact (`T001`, North sector)
 - 4 Stations, one in each sector: North, South, East, and West
 - 12 Charging Points (`B001` through `B012`)
 - 12 completed charging sessions and measurements
 - 3 open corrective maintenance Cases
 
-It also assigns the existing active user with email `androabe8@gmail.com` to the
-`North` sector, stored in the standard User **Department** field. Change
-`technicianEmail` at the top of the script if necessary.
-
-The script does not create Salesforce Users. Creating users needs a valid licence
-and profile, so create the technicians manually in Setup, then set each user's
-**Department** to their sector name. For sector routing, add at least one active technician for
-every sector where you want automatic Case assignment.
+The script assigns the seeded Cases to the Test Technician Contact and makes the
+**Maintenance Queue** their owner. It does not create Experience Cloud login users:
+creating those requires an external licence and portal configuration.
 
 Run it manually from the `salesforce` folder:
 
@@ -27,7 +23,18 @@ sf apex run --file scripts/apex/seed-voltcare.apex --target-org YOUR_ORG_ALIAS
 
 The external-ID objects are upserted, so rerunning the script updates them rather
 than making duplicate clients, stations, charging points, sessions, or measurements.
-The sample Cases are also checked before insertion.
+The sample Cases are also checked and updated on reruns, so they retain the
+Maintenance Queue owner and Test Technician assignment.
+
+## `apex/send-technician-portal-reset.apex`
+
+Sends the normal Salesforce password-reset email for the external user linked
+to the seeded `T001` Test Technician Contact. Run it only after the Experience
+Cloud site is active and the external user has been created.
+
+```bash
+sf apex run --file scripts/apex/send-technician-portal-reset.apex --target-org YOUR_ORG_ALIAS
+```
 
 ## Retrieve reports and dashboards
 
