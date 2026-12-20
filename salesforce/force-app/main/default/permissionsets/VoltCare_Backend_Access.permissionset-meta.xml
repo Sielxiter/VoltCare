@@ -29,6 +29,18 @@
     <fieldPermissions><editable>true</editable><field>Session_Recharge__c.Energy__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Session_Recharge__c.Start_Time__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Session_Recharge__c.Status__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Contact.Telegram_Chat_Id__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Notification_Log__c.Attempt_Count__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Notification_Log__c.Case__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Notification_Log__c.Last_Attempt__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Notification_Log__c.Status__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Notification_Log__c.Technician_Contact__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Notification_Log__c.Telegram_Message_Id__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Integration_Log__c.Message__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Integration_Log__c.Source__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Integration_Log__c.Status__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Integration_Log__c.Timestamp__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Integration_Log__c.Borne__c</field><readable>true</readable></fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
     <label>VoltCare Backend Access</label>
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>false</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Borne__c</object><viewAllRecords>false</viewAllRecords></objectPermissions>
@@ -38,4 +50,6 @@
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>false</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Processed_Event__c</object><viewAllRecords>false</viewAllRecords></objectPermissions>
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>false</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Session_Recharge__c</object><viewAllRecords>false</viewAllRecords></objectPermissions>
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>false</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Station__c</object><viewAllRecords>false</viewAllRecords></objectPermissions>
+    <objectPermissions><allowCreate>false</allowCreate><allowDelete>false</allowDelete><allowEdit>false</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Notification_Log__c</object><viewAllRecords>false</viewAllRecords></objectPermissions>
+    <objectPermissions><allowCreate>false</allowCreate><allowDelete>false</allowDelete><allowEdit>false</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Integration_Log__c</object><viewAllRecords>false</viewAllRecords></objectPermissions>
 </PermissionSet>
