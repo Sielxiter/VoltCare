@@ -36,7 +36,7 @@ public with sharing class BorneTelemetryHandler {
 
         Map<String, Borne__c> borneByExternalId = new Map<String, Borne__c>();
         for (Borne__c borne : [
-            SELECT Id, External_Id__c, Status__c, Last_Communication__c, Last_Status_Timestamp__c
+            SELECT Id, External_Id__c, Status__c, Last_Communication__c, Last_Status_Timestamp__c, Risk_Score_Timestamp__c
             FROM Borne__c
             WHERE External_Id__c IN :borneExternalIds
             FOR UPDATE
@@ -151,6 +151,14 @@ public with sharing class BorneTelemetryHandler {
         if (!processedEventsToInsert.isEmpty()) {
             insert processedEventsToInsert;
         }
+
+        List<Borne_Telemetry__e> handledEvents = new List<Borne_Telemetry__e>();
+        for (Borne_Telemetry__e event : events) {
+            if (handledMessageIds.contains(event.Message_Id__c)) {
+                handledEvents.add(event);
+            }
+        }
+        RiskPredictionJob.enqueueFor(handledEvents, borneByExternalId);
     }
 
     private static Boolean processTelemetry(

@@ -7,7 +7,8 @@ trigger CaseNotificationTrigger on Case (after insert, after update) {
             caseIds.add(item.Id);
         }
     }
-    if (!caseIds.isEmpty()) {
+    // Apex tests cannot chain jobs, so a Case created inside a test's queueable is not notified.
+    if (!caseIds.isEmpty() && !(Test.isRunningTest() && System.isQueueable())) {
         System.enqueueJob(new TelegramNotificationJob(caseIds));
     }
 }

@@ -5,3 +5,11 @@ services:
       - "1883:1883"
     volumes:
       - ./infrastructure/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  ai-service:
+    build: ./ai-service
+    ports:
+      - "8000:8000"
+    environment:
+      # Set AI_API_KEY in a local .env file; when it is empty, the API accepts calls without a key.
+      AI_API_KEY: ${AI_API_KEY:-}
