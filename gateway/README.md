@@ -24,3 +24,14 @@ Leave `DRY_RUN=true` for the first test. The gateway will print the mapped Sales
 5. Restart `python app.py`.
 
 The gateway never stores a token in source files. Do not commit `.env`.
+
+## State sent to the simulator
+
+When `DRY_RUN=false`, the gateway also reads every charging point's status and
+active session from Salesforce every `SYNC_INTERVAL_SECONDS` (default 5) and
+publishes them, retained, on the MQTT topic `voltcare/state`. The simulator uses
+this to follow what happens in Salesforce: a session a customer starts or stops
+in the portal, or a point a technician repairs. See `iot-simulator/README.md`.
+
+Each sync is one API call (720 an hour at 5 seconds), which counts against the org's daily API limit
+together with the published events.

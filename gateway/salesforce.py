@@ -81,6 +81,68 @@ class SalesforcePublisher:
         except (KeyError, ValueError) as exc:
             raise RuntimeError("Salesforce OAuth response did not contain a usable access token") from exc
 
+    def query(self, soql: str) -> list[dict[str, Any]]:
+        """Run a SOQL query and return every record, following pagination."""
+        if not self.access_token or not self.instance_url:
+            self._authenticate()
+
+        records: list[dict[str, Any]] = []
+        url = f"{self.instance_url}/services/data/v{self.api_version}/query"
+        params: dict[str, str] | None = {"q": soql}
+        refreshed = False
+        while url:
+            try:
+                response = self.session.get(
+                    url,
+                    params=params,
+                    headers={"Authorization": f"Bearer {self.access_token}"},
+                    timeout=15,
+                )
+            except requests.RequestException as exc:
+                raise RuntimeError("Could not reach Salesforce for a query") from exc
+            if response.status_code == 401 and not refreshed:
+                self._authenticate()
+                refreshed = True
+                continue
+            if not response.ok:
+                raise RuntimeError(f"Salesforce query failed (HTTP {response.status_code})")
+            body = response.json()
+            records.extend(body.get("records", []))
+            next_url = body.get("nextRecordsUrl")
+            url = f"{self.instance_url}{next_url}" if next_url else ""
+            params = None
+        return records
+
+    def fetch_state(self) -> dict[str, dict[str, Any]]:
+        """Return each charging point's status and its active session, keyed by external ID.
+
+        The simulator uses this to follow changes made in Salesforce, such as a
+        session a customer starts or stops in the portal.
+        """
+        state: dict[str, dict[str, Any]] = {}
+        # One query (one API call): each point with its active session, if any.
+        for borne in self.query(
+            "SELECT External_Id__c, Status__c, Last_Status_Timestamp__c, "
+            "(SELECT External_Id__c, Client__r.External_Id__c, Energy__c "
+            "FROM Charging_Sessions__r WHERE Status__c = 'En cours' "
+            "ORDER BY Start_Time__c DESC LIMIT 1) "
+            "FROM Borne__c"
+        ):
+            sessions = (borne.get("Charging_Sessions__r") or {}).get("records") or []
+            session = sessions[0] if sessions else None
+            state[borne["External_Id__c"]] = {
+                "status": borne["Status__c"],
+                "status_at": borne["Last_Status_Timestamp__c"],
+                "session": {
+                    "id": session["External_Id__c"],
+                    "client_id": (session.get("Client__r") or {}).get("External_Id__c"),
+                    "energy": session.get("Energy__c") or 0.0,
+                }
+                if session
+                else None,
+            }
+        return state
+
     def publish(self, event: dict[str, Any]) -> None:
         payload = {FIELD_MAPPING[key]: value for key, value in event.items()}
         if self.dry_run:

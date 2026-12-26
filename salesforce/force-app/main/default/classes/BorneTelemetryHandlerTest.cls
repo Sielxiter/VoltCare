@@ -162,4 +162,54 @@ private class BorneTelemetryHandlerTest {
         System.assertEquals('En charge', [SELECT Status__c FROM Borne__c WHERE Id = :borne.Id].Status__c);
         System.assertEquals(2, [SELECT Count() FROM Processed_Event__c]);
     }
+
+    @IsTest
+    static void lateReadingDoesNotChangeAClosedSession() {
+        Borne__c borne = [SELECT Id FROM Borne__c WHERE External_Id__c = 'B001'];
+        Contact client = [SELECT Id FROM Contact WHERE External_Id__c = 'CLIENT-001'];
+        insert new Session_Recharge__c(
+            External_Id__c = 'PORTAL-STOPPED', Borne__c = borne.Id, Client__c = client.Id,
+            Start_Time__c = Datetime.newInstanceGMT(2026, 12, 1, 9, 0, 0),
+            End_Time__c = Datetime.newInstanceGMT(2026, 12, 1, 9, 30, 0),
+            Status__c = 'Terminée', Energy__c = 4.5
+        );
+
+        Test.startTest();
+        EventBus.publish(new Borne_Telemetry__e(
+            Message_Id__c = 'message-late-reading',
+            Borne_Id__c = 'B001',
+            Event_Type__c = 'TELEMETRY',
+            Status__c = 'En charge',
+            Session_Id__c = 'PORTAL-STOPPED',
+            Timestamp__c = Datetime.newInstanceGMT(2026, 12, 1, 9, 30, 2),
+            Temperature__c = 30, Voltage__c = 230, Current__c = 16, Energy__c = 5.9
+        ));
+        Test.stopTest();
+
+        System.assertEquals(4.5, [SELECT Energy__c FROM Session_Recharge__c WHERE External_Id__c = 'PORTAL-STOPPED'].Energy__c);
+        System.assertEquals(1, [SELECT Count() FROM Mesure_Borne__c], 'The reading itself is still stored');
+    }
+
+    @IsTest
+    static void outOfServicePointCannotStartASession() {
+        Borne__c borne = [SELECT Id FROM Borne__c WHERE External_Id__c = 'B001'];
+        borne.Status__c = 'Hors service';
+        borne.Last_Status_Timestamp__c = Datetime.newInstanceGMT(2026, 12, 1, 8, 0, 0);
+        update borne;
+
+        Test.startTest();
+        EventBus.publish(new Borne_Telemetry__e(
+            Message_Id__c = 'message-start-on-broken-point',
+            Borne_Id__c = 'B001',
+            Event_Type__c = 'SESSION_STARTED',
+            Status__c = 'En charge',
+            Session_Id__c = 'SESSION-ON-BROKEN-POINT',
+            Client_Id__c = 'CLIENT-001',
+            Timestamp__c = Datetime.newInstanceGMT(2026, 12, 1, 9, 0, 0)
+        ));
+        Test.stopTest();
+
+        System.assertEquals(0, [SELECT Count() FROM Session_Recharge__c]);
+        System.assertEquals('Hors service', [SELECT Status__c FROM Borne__c WHERE Id = :borne.Id].Status__c);
+    }
 }

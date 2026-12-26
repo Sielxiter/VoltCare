@@ -183,8 +183,9 @@ public with sharing class BorneTelemetryHandler {
             Timestamp__c = event.Timestamp__c
         ));
 
+        // A reading sent just before the customer pressed Stop must not change a closed session.
         Session_Recharge__c session = sessionByExternalId.get(event.Session_Id__c);
-        if (session != null && event.Energy__c != null &&
+        if (session != null && session.Status__c == 'En cours' && event.Energy__c != null &&
             (session.Energy__c == null || event.Energy__c > session.Energy__c)) {
             session.Energy__c = event.Energy__c;
             if (session.Id != null) {
@@ -207,9 +208,10 @@ public with sharing class BorneTelemetryHandler {
         }
 
         if (!sessionByExternalId.containsKey(event.Session_Id__c)) {
-            // The point is already in use (e.g. started from the customer portal):
-            // consume the event without opening a second session.
-            if (hasActiveSession(borne.Id, sessionByExternalId)) {
+            // The point is already in use (e.g. started from the customer portal),
+            // or out of service until a technician repairs it: consume the event
+            // without opening a session.
+            if (hasActiveSession(borne.Id, sessionByExternalId) || borne.Status__c == 'Hors service') {
                 return true;
             }
             Session_Recharge__c session = new Session_Recharge__c(

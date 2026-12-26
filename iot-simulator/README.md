@@ -55,6 +55,39 @@ It publishes one event per charging point every three seconds. The event topic i
 
 Use `.env.example` to change the broker address, number of simulated charging points, or event interval. Copy it to `.env` for local overrides; do not commit `.env`.
 
+## Following Salesforce
+
+When the gateway runs with `DRY_RUN=false`, it publishes Salesforce's view of every
+charging point on `voltcare/state`. Before each event, the simulator compares the
+point with it:
+
+| In Salesforce | What the simulator does |
+| --- | --- |
+| A customer started a session in the portal | Takes it over: the point charges and sends energy readings for that session. A portal session ends only when the customer presses Stop (or, rarely, on a fault). |
+| The customer pressed Stop | Frees the point. |
+| A technician closed the Case (point back to Disponible) | Repairs the point. While following Salesforce, a broken point waits for this and does not repair itself. |
+| A point was set to Hors service by hand | Breaks the point, ending its session if it had one. |
+| An older session is still open (for example after a restart) | Takes it over and ends it normally later. |
+
+A change counts only if Salesforce made it after the simulator's own last change to
+that point, because Salesforce may not have processed that change yet. Without the
+gateway's state (for example with `DRY_RUN=true`), the simulator works on its own as
+before and broken points repair themselves after a while.
+
+`FAULT_CHANCE` sets how often a point breaks down (default 0.005 per event).
+
+Every event is one Salesforce API call, and the gateway's sync adds 720 an hour.
+A Developer Edition org allows 15,000 a day: 12 points every 3 seconds use that up in
+under an hour, so for long demos raise `SIMULATION_INTERVAL_SECONDS` (10 seconds gives
+about 3 hours).
+
+Run the tests with:
+
+```bash
+cd iot-simulator
+.venv/bin/python -m unittest discover tests
+```
+
 ## Test one known client
 
 To make every new simulated charging session use the Salesforce Contact with external ID
