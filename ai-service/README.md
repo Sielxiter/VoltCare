@@ -88,7 +88,10 @@ The demo runs on one `t3.micro` instance in `eu-west-3`, named `voltcare-ai`:
 - The security group opens 80 and 443 to everyone, port 22 only to the deploying
   machine's IP, and keeps port 8000 closed to the outside.
 
-Stopping the instance changes its public IP. After restarting it, update the
-Caddy hostname and the `VoltCare_AI` Named Credential URL with the new address.
-Terminate the instance and delete the security group and key pair when the
-project ends.
+An Elastic IP keeps the address fixed, so the instance can be stopped and
+started without changing Caddy or the Named Credential. AWS bills an Elastic IP
+while the instance is stopped. When the project ends, terminate the instance and
+release the Elastic IP, then delete the security group and key pair.
+
+If you change the Named Credential's URL, delete and recreate it: updating it in
+place lost its saved password and the callouts failed.
