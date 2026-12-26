@@ -13,7 +13,7 @@ Salesforce is the central source of truth. Standard objects are reused; custom o
 | Name | Text | Station name |
 | External_Id__c | Text, Unique, External ID | External station identifier |
 | City__c | Text | City |
-| Sector__c | Text | Proposed sector matching User.Sector__c |
+| Routing_Sector__c | Text | Technician-routing sector, matched with Contact.Sector__c. |
 | Address__c | Text | Physical address |
 | Location__c | Geolocation | Latitude and longitude |
 
@@ -75,17 +75,18 @@ Control measurement frequency and retention to respect Developer Edition limits.
 | Status | Picklist | Standard |
 | Priority | Picklist | Standard |
 | Origin | Picklist | Standard |
-| OwnerId | User / Queue | Standard |
+| OwnerId | User / Queue | Standard; Maintenance Queue for fault Cases |
 | ContactId | Lookup (Contact) | Standard |
+| Assigned_Technician__c | Lookup (Contact) | Custom |
 | CreatedDate | Date/Time | Standard |
 | ClosedDate | Date/Time | Standard |
 | Borne__c | Lookup (Borne__c) | Custom |
 | Maintenance_Type__c | Picklist | Custom |
 | Risk_Score__c | Number | Custom |
 
-Maintenance types: `Preventive`, `Corrective`. Use OwnerId for technician assignment. Create a ticket on failure or risk score greater than 70; prevent duplicate open tickets.
+Maintenance types: `Preventive`, `Corrective`. `ContactId` identifies the customer and `Assigned_Technician__c` identifies the technician. `OwnerId` remains an internal user or queue. Create a ticket on failure or risk score greater than 70; prevent duplicate open tickets.
 
-## 6. Contact — Customer (standard)
+## 6. Contact — Customer or technician (standard)
 
 | API name | Type |
 |---|---|
@@ -95,18 +96,25 @@ Maintenance types: `Preventive`, `Corrective`. Use OwnerId for technician assign
 | Phone | Phone |
 | AccountId | Lookup (Account) |
 | External_Id__c | Text, Unique, External ID (custom) |
+| Contact_Type__c | Picklist (Customer, Technician) (custom) |
+| Sector__c | Picklist (North, South, East, West) (custom; technicians only) |
 
-## 7. Account — Customer account (standard)
+Every person is stored as a Contact. A Contact with `Contact_Type__c = Customer` is a customer; one with `Contact_Type__c = Technician` is a technician. A Contact does not log in by itself. In the later Experience Cloud phase, an external User login is linked to the Contact.
+
+## 7. Account — Company or team grouping (standard)
 
 | API name | Type |
 |---|---|
 | Name | Text |
+| External_Id__c | Text, Unique, External ID (custom) |
 | Type | Picklist |
 | Phone | Phone |
 | BillingCity | Text |
 | BillingStreet | Text |
 
-## 8. User — Internal user (standard)
+Accounts group Contacts. For example, a customer company owns customer Contacts, while `VoltCare Field Operations` or a contractor company owns technician Contacts. Experience Cloud external users require the linked Contact to belong to an Account.
+
+## 8. User — Internal access (standard)
 
 | API name | Type |
 |---|---|
@@ -116,10 +124,10 @@ Maintenance types: `Preventive`, `Corrective`. Use OwnerId for technician assign
 | Username | Text |
 | ProfileId | Reference |
 | IsActive | Checkbox |
-| Sector__c | Text (custom) |
+| Department | Text (standard; not used for portal technician routing) |
 | Telegram_Chat_Id__c | Text (custom; restricted access) |
 
-Use Profiles and Permission Sets for access. Proposed assignment: match Station__c.Sector__c with User.Sector__c for eligible active technicians. Sector values and selection/fallback rules need approval. Telegram recipients must start the bot and consent to notifications.
+Use Profiles and Permission Sets for access. Admins and dispatchers are internal Users. After this migration is deployed, the fault Flow matches `Station__c.Routing_Sector__c` with `Contact.Sector__c`, assigns `Case.Assigned_Technician__c`, and makes the `Maintenance Queue` the Case owner. A future technician portal login is an external User linked to the Technician Contact. The `VoltCare Technician Portal Access` permission set grants Case read/edit and read-only Charging Point and Station access; it never grants View All or Modify All. A Sharing Set maps `User.Contact` to `Case.Assigned_Technician__c`, granting Read/Write access only to assigned Cases. Telegram recipients must start the bot and consent to notifications.
 
 ## 9. Integration_Log__c — Integration log
 
@@ -174,6 +182,7 @@ erDiagram
     Account o|--o{ Contact : groups
     Contact o|--o{ Session_Recharge__c : starts
     Contact o|--o{ Case : reports
+    Contact o|--o{ Case : assigned-to
     User o|--o{ Case : owns
     Borne__c ||--o{ Processed_Event__c : processes
     Case ||--o{ Notification_Log__c : notifies

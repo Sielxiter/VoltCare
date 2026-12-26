@@ -1,0 +1,59 @@
+<template>
+    <div class="workspace">
+        <aside class="sidebar" aria-label="Technician navigation">
+            <div class="brand"><span class="brand-icon">⚡</span><span><strong>VoltCare</strong><small>FIELD OPERATIONS</small></span></div>
+            <p class="nav-heading">WORKSPACE</p>
+            <nav aria-label="Sections">
+                <button class={overviewNavClass} data-view="overview" onclick={handleNavigation} aria-current={overviewCurrent}><lightning-icon icon-name="utility:home" size="x-small" alternative-text=""></lightning-icon>Overview</button>
+                <button class={casesNavClass} data-view="cases" onclick={handleNavigation} aria-current={casesCurrent}><lightning-icon icon-name="utility:case" size="x-small" alternative-text=""></lightning-icon>My cases <span class="nav-count">{totalCount}</span></button>
+                <button class={insightsNavClass} data-view="insights" onclick={handleNavigation} aria-current={insightsCurrent}><lightning-icon icon-name="utility:chart" size="x-small" alternative-text=""></lightning-icon>Insights</button>
+            </nav>
+            <div class="sidebar-note"><lightning-icon icon-name="utility:lock" size="x-small" alternative-text=""></lightning-icon>Only cases assigned to you appear here.</div>
+        </aside>
+        <main class="main">
+            <header class="page-header">
+                <div><p class="eyebrow">TECHNICIAN PORTAL</p><h1>{pageTitle}</h1><p class="subtitle">{pageDescription}</p></div>
+                <lightning-button-icon icon-name="utility:refresh" alternative-text="Refresh cases" title="Refresh cases" onclick={handleRefresh} disabled={isLoading}></lightning-button-icon>
+            </header>
+            <template if:true={isLoading}><div class="loading"><lightning-spinner alternative-text="Loading cases" size="medium"></lightning-spinner></div></template>
+            <template if:true={errorMessage}><div class="notice error" role="alert">{errorMessage}</div></template>
+            <template if:true={feedbackMessage}><div class={feedbackClass} role="status">{feedbackMessage}</div></template>
+            <template if:false={isLoading}>
+                <template if:false={errorMessage}>
+                    <template if:true={showOverview}>
+                        <section class="hero"><div><p>YOUR WORKLOAD AT A GLANCE</p><h2>{openCount} active maintenance cases</h2><span>Review your assignments and keep charging points moving.</span></div><button data-view="cases" onclick={handleNavigation}>View my cases →</button></section>
+                        <section class="metric-grid" aria-label="Workload metrics">
+                            <article class="metric"><span class="metric-label">Total assigned</span><strong>{totalCount}</strong><small>All your cases</small></article>
+                            <article class="metric"><span class="metric-label">Open cases</span><strong>{openCount}</strong><small>Awaiting resolution</small></article>
+                            <article class="metric"><span class="metric-label">High priority</span><strong>{highPriorityCount}</strong><small>Open cases to check first</small></article>
+                            <article class="metric"><span class="metric-label">Closed</span><strong>{closedCount}</strong><small>Resolved cases</small></article>
+                        </section>
+                        <div class="panel-grid">
+                            <section class="panel" aria-labelledby="recent-heading"><div class="panel-header"><div><p class="eyebrow">QUEUE</p><h2 id="recent-heading">Recent assignments</h2></div><button class="link-button" data-view="cases" onclick={handleNavigation}>View all →</button></div>
+                                <template if:true={hasRecentCases}><ul class="recent-list"><template for:each={recentCases} for:item="item"><li key={item.id}><span class="case-icon"><lightning-icon icon-name="utility:case" size="x-small" alternative-text=""></lightning-icon></span><span class="recent-copy"><strong>{item.subject}</strong><small>#{item.caseNumber} · {item.chargingPoint}</small></span><span class={item.priorityClass}>{item.priority}</span></li></template></ul></template>
+                                <template if:false={hasRecentCases}><p class="empty-text">No open assignments right now.</p></template>
+                            </section>
+                            <section class="panel" aria-labelledby="status-heading"><div class="panel-header"><div><p class="eyebrow">ANALYTICS</p><h2 id="status-heading">Cases by status</h2></div></div>
+                                <template if:true={hasCases}><div class="chart-list"><template for:each={statusBreakdown} for:item="item"><div class="chart-row" key={item.name}><div class="chart-label"><span>{item.name}</span><strong>{item.count}</strong></div><div class="chart-track"><span class="status-bar" style={item.widthStyle}></span></div></div></template></div></template>
+                                <template if:false={hasCases}><p class="empty-text">No case data yet.</p></template>
+                            </section>
+                        </div>
+                    </template>
+                    <template if:true={showCases}>
+                        <section class="panel case-panel" aria-labelledby="cases-heading"><div class="panel-header"><div><p class="eyebrow">ASSIGNED TO YOU</p><h2 id="cases-heading">Maintenance cases <span class="count-pill">{filteredCount}</span></h2></div></div>
+                            <div class="filters"><lightning-input type="search" label="Search cases" placeholder="Case, subject, or charging point" value={searchTerm} onchange={handleSearch}></lightning-input><lightning-combobox label="Status" value={statusFilter} options={statusFilterOptions} onchange={handleStatusFilter}></lightning-combobox><lightning-combobox label="Priority" value={priorityFilter} options={priorityFilterOptions} onchange={handlePriorityFilter}></lightning-combobox></div>
+                            <template if:true={hasFilteredCases}><div class="table-wrap"><table class="case-table"><thead><tr><th scope="col">Case</th><th scope="col">Subject / charging point</th><th scope="col">Priority</th><th scope="col">Opened</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead><tbody><template for:each={filteredCases} for:item="item"><tr key={item.id}><th scope="row">#{item.caseNumber}</th><td><strong>{item.subject}</strong><small>{item.chargingPoint}</small></td><td><span class={item.priorityClass}>{item.priority}</span></td><td><lightning-formatted-date-time value={item.openedAt} year="numeric" month="short" day="2-digit"></lightning-formatted-date-time></td><td><template if:true={item.isClosed}><span class="closed-status">{item.status}</span></template><template if:false={item.isClosed}><lightning-combobox data-id={item.id} label="Case status" variant="label-hidden" value={item.draftStatus} options={statusOptions} onchange={handleStatusChange}></lightning-combobox></template></td><td><template if:false={item.isClosed}><lightning-button data-id={item.id} label="Save" variant="brand" disabled={item.saveDisabled} onclick={handleSave}></lightning-button></template></td></tr></template></tbody></table></div></template>
+                            <template if:false={hasFilteredCases}><div class="empty-state"><lightning-icon icon-name="utility:search" size="medium" alternative-text=""></lightning-icon><h3>No matching cases</h3><p>Try another search or filter.</p></div></template>
+                        </section>
+                    </template>
+                    <template if:true={showInsights}>
+                        <section class="metric-grid" aria-label="Workload metrics"><article class="metric"><span class="metric-label">Assigned</span><strong>{totalCount}</strong></article><article class="metric"><span class="metric-label">Open</span><strong>{openCount}</strong></article><article class="metric"><span class="metric-label">High priority and open</span><strong>{highPriorityCount}</strong></article><article class="metric"><span class="metric-label">Closed</span><strong>{closedCount}</strong></article></section>
+                        <div class="panel-grid"><section class="panel" aria-labelledby="insight-status-heading"><div class="panel-header"><div><p class="eyebrow">BREAKDOWN</p><h2 id="insight-status-heading">Cases by status</h2></div></div><template if:true={hasCases}><div class="chart-list"><template for:each={statusBreakdown} for:item="item"><div class="chart-row" key={item.name}><div class="chart-label"><span>{item.name}</span><strong>{item.count}</strong></div><div class="chart-track"><span class="status-bar" style={item.widthStyle}></span></div></div></template></div></template><template if:false={hasCases}><p class="empty-text">No case data yet.</p></template></section>
+                            <section class="panel" aria-labelledby="insight-priority-heading"><div class="panel-header"><div><p class="eyebrow">BREAKDOWN</p><h2 id="insight-priority-heading">Open cases by priority</h2></div></div><template if:true={hasOpenCases}><div class="chart-list"><template for:each={priorityBreakdown} for:item="item"><div class="chart-row" key={item.name}><div class="chart-label"><span>{item.name}</span><strong>{item.count}</strong></div><div class="chart-track"><span class="priority-bar" style={item.widthStyle}></span></div></div></template></div></template><template if:false={hasOpenCases}><p class="empty-text">No open cases right now.</p></template></section></div>
+                        <p class="footnote">Insights are calculated from the cases visible to your technician account.</p>
+                    </template>
+                </template>
+            </template>
+        </main>
+    </div>
+</template>

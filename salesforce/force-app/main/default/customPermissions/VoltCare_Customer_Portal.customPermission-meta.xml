@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomPermission xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>VoltCare Customer Portal</label>
+    <description>Identifies customer portal access for home routing.</description>
+</CustomPermission>

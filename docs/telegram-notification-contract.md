@@ -6,9 +6,9 @@ Status: proposed, pending team approval.
 Case creation → Flow assigns technician by sector → asynchronous Apex callout → Telegram Bot API. Notify only after assignment to an eligible technician. A queue assignment alone does not identify a recipient.
 
 ## Data model
-- User.Sector__c (Text): existing proposed field.
-- User.Telegram_Chat_Id__c (Text, restricted access): new field; technician must first start the bot and consent to notifications.
-- Station sector mapping must be finalized.
+- Contact.Sector__c (picklist): technician-routing sector.
+- The future portal migration needs Contact.Telegram_Chat_Id__c (Text, restricted access); a technician must first start the bot and consent to notifications.
+- Station__c.Routing_Sector__c is matched against Contact.Sector__c.
 
 ## API
 POST `https://api.telegram.org/bot{BOT_TOKEN}/sendMessage`

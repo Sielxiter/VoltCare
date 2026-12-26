@@ -1,0 +1,53 @@
+{
+  "type" : "sfdc_cms__themeLayout",
+  "title" : "Scoped Header and Footer",
+  "contentBody" : {
+    "component" : {
+      "attributes" : {
+        "hideThemeFooter" : true,
+        "showThemeFooterAtBottom" : true,
+        "stickyThemeHeader" : false
+      },
+      "children" : [ {
+        "children" : [ ],
+        "id" : "f87221a0-cfa9-4755-96a3-2a8953d2510b",
+        "name" : "header",
+        "title" : "Theme Header",
+        "type" : "region"
+      }, {
+        "children" : [ {
+          "attributes" : {
+            "backgroundImageConfig" : "",
+            "backgroundImageOverlay" : "rgba(0,0,0,0)",
+            "componentSpacerSize" : "",
+            "layoutDirectionDesktop" : "row",
+            "layoutDirectionMobile" : "column",
+            "layoutDirectionTablet" : "column",
+            "maxContentWidth" : "",
+            "sectionColumnGutterWidth" : "",
+            "sectionConfig" : "{\"UUID\":\"5e436c10-1348-4c79-9317-b2dd106f75d4\",\"columns\":[{\"UUID\":\"92ba53cf-e914-4ef7-80b6-d07d7dd94be0\",\"columnName\":\"Column 1\",\"columnKey\":\"footerSection\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+            "sectionMinHeight" : "",
+            "sectionVerticalAlign" : "flex-start"
+          },
+          "children" : [ {
+            "id" : "92ba53cf-e914-4ef7-80b6-d07d7dd94be0",
+            "name" : "footerSection",
+            "title" : "Theme Footer",
+            "type" : "region"
+          } ],
+          "definition" : "community_layout:section",
+          "id" : "5e436c10-1348-4c79-9317-b2dd106f75d4",
+          "type" : "component"
+        } ],
+        "id" : "1260f695-5c33-43cb-92d1-3ebc6bf07470",
+        "name" : "footer",
+        "title" : "Theme Footer",
+        "type" : "region"
+      } ],
+      "definition" : "community_byo:scopedHeaderAndFooter",
+      "id" : "4a545e27-f84d-4439-9ae6-16cb3a06c229",
+      "type" : "component"
+    }
+  },
+  "urlName" : "scoped-header-and-footer"
+}

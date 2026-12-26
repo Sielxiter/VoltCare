@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SharingSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <accessMappings>
+        <accessLevel>Read</accessLevel>
+        <object>Case</object>
+        <objectField>ContactId</objectField>
+        <userField>Contact</userField>
+    </accessMappings>
+    <description>Customer portal users can read only Cases linked to their own Contact.</description>
+    <name>Customer Own Case Access</name>
+    <profiles>Customer Community Login User</profiles>
+</SharingSet>

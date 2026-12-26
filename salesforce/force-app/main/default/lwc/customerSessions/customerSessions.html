@@ -1,0 +1,38 @@
+<template>
+    <p lwc:if={loading} role="status" class="muted">Loading…</p>
+    <p lwc:if={error} role="alert">{error}</p>
+    <p lwc:if={message} role="status">{message}</p>
+
+    <template lwc:if={activeSession}>
+        <section class="panel active">
+            <div>
+                <h2>Charging now</h2>
+                <p><strong>{activeSession.borneName}</strong>, {activeSession.stationName}</p>
+                <p class="muted">Started <lightning-formatted-date-time value={activeSession.startTime} month="short" day="2-digit" hour="2-digit" minute="2-digit"></lightning-formatted-date-time></p>
+            </div>
+            <lightning-button variant="destructive-text" label="Stop charging" data-id={activeSession.id} onclick={stopCharging} disabled={stopping}></lightning-button>
+        </section>
+    </template>
+
+    <section class="panel">
+        <h2>History ({sessionCount})</h2>
+        <p lwc:if={historyEmpty} class="muted">No charging sessions yet.</p>
+        <div lwc:if={hasHistory} class="table-wrap">
+            <table>
+                <thead><tr><th>Point</th><th>Station</th><th>Started</th><th>Ended</th><th>Energy (kWh)</th><th>Status</th></tr></thead>
+                <tbody>
+                    <template for:each={sessions} for:item="session">
+                        <tr key={session.id}>
+                            <td>{session.borneName}</td>
+                            <td>{session.stationName}</td>
+                            <td><lightning-formatted-date-time value={session.startTime} month="short" day="2-digit" hour="2-digit" minute="2-digit"></lightning-formatted-date-time></td>
+                            <td><lightning-formatted-date-time value={session.endTime} month="short" day="2-digit" hour="2-digit" minute="2-digit"></lightning-formatted-date-time></td>
+                            <td>{session.energy}</td>
+                            <td>{session.statusLabel}</td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</template>

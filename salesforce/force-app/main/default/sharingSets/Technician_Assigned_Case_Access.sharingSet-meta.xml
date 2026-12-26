@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SharingSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <accessMappings>
+        <accessLevel>Edit</accessLevel>
+        <object>Case</object>
+        <objectField>Assigned_Technician__c</objectField>
+        <userField>Contact</userField>
+    </accessMappings>
+    <description>Not used: a profile can belong to one sharing set only, and the portal profile is in the customer sharing set. TechnicianCaseController enforces technician access instead.</description>
+    <name>Technician Assigned Case Access</name>
+</SharingSet>

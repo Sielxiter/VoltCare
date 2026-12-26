@@ -1,0 +1,15 @@
+<template>
+    <template lwc:if={loading}><lightning-spinner alternative-text="Opening your portal" size="medium"></lightning-spinner></template>
+    <template lwc:if={customer}><c-customer-station-explorer></c-customer-station-explorer></template>
+    <template lwc:if={technician}><c-technician-case-board></c-technician-case-board></template>
+    <template lwc:if={choose}>
+        <section class="slds-box slds-theme_default slds-m-around_large">
+            <h1 class="slds-text-heading_large slds-m-bottom_medium">Welcome to VoltCare</h1>
+            <p class="slds-m-bottom_medium">Choose your workspace.</p>
+            <lightning-button label="Customer portal" onclick={openCustomer} variant="brand"></lightning-button>
+            <lightning-button class="slds-m-left_small" label="Technician portal" onclick={openTechnician}></lightning-button>
+        </section>
+    </template>
+    <template lwc:if={denied}><p role="alert" class="slds-box slds-m-around_large">You don’t have portal access. Please contact your administrator.</p></template>
+    <template lwc:if={error}><p role="alert" class="slds-box slds-m-around_large">{error}</p></template>
+</template>
