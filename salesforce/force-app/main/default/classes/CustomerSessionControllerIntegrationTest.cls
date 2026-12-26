@@ -1,17 +1,12 @@
 /** Runs as the demo customer so that permissions and sharing are really exercised. */
-@IsTest(SeeAllData=true)
+@IsTest
 private class CustomerSessionControllerIntegrationTest {
     private static User customer() {
-        return [SELECT Id, ContactId FROM User WHERE Username = 'client1.portal@voltcare-demo.example' LIMIT 1];
+        return VoltCareTestData.customer();
     }
 
     private static Borne__c availablePoint() {
-        String suffix = String.valueOf(DateTime.now().getTime());
-        Station__c station = new Station__c(Name='Portal session test station', External_Id__c='PORTAL-STATION-' + suffix);
-        insert station;
-        Borne__c borne = new Borne__c(Name='Portal session test point', External_Id__c='PORTAL-BORNE-' + suffix, Station__c=station.Id, Status__c='Disponible');
-        insert borne;
-        return borne;
+        return VoltCareTestData.chargingPoint('Disponible');
     }
 
     @IsTest static void customerCanStartAndStopASession() {
@@ -51,11 +46,10 @@ private class CustomerSessionControllerIntegrationTest {
 
     @IsTest static void customerCannotSeeOrStopAnotherCustomersSession() {
         Borne__c borne = availablePoint();
-        Contact other = new Contact(LastName='Other session customer');
-        insert other;
+        User otherCustomer = customer();
         Session_Recharge__c foreign = new Session_Recharge__c(
             External_Id__c='PORTAL-FOREIGN-' + DateTime.now().getTime(), Borne__c=borne.Id,
-            Client__c=other.Id, Start_Time__c=DateTime.now(), Status__c='En cours'
+            Client__c=otherCustomer.ContactId, Start_Time__c=DateTime.now(), Status__c='En cours'
         );
         insert foreign;
         System.runAs(customer()) {

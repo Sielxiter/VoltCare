@@ -6,7 +6,6 @@
         <objectField>Assigned_Technician__c</objectField>
         <userField>Contact</userField>
     </accessMappings>
-    <description>Technician portal users can access only Cases whose Assigned Technician matches their Contact.</description>
+    <description>Not used: a profile can belong to one sharing set only, and the portal profile is in the customer sharing set. TechnicianCaseController enforces technician access instead.</description>
     <name>Technician Assigned Case Access</name>
-    <profiles>Customer Community Login User</profiles>
 </SharingSet>

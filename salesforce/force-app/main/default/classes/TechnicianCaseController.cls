@@ -1,9 +1,14 @@
 /**
  * Supplies the technician portal with cases assigned to the signed-in
- * Experience Cloud user's Contact. Sharing is deliberately enforced here:
- * the controller never accepts a Contact Id from the browser.
+ * Experience Cloud user's Contact. The controller never accepts a Contact Id
+ * from the browser.
+ *
+ * Access is enforced here rather than by a sharing set: Salesforce allows a
+ * profile in only one sharing set, and the portal profile is already used by
+ * the customer sharing set. So queries run in system mode, after the custom
+ * permission check, and always filter on the technician's own Contact.
  */
-public with sharing class TechnicianCaseController {
+public without sharing class TechnicianCaseController {
     public class CaseSummary {
         @AuraEnabled public Id id { get; set; }
         @AuraEnabled public String caseNumber { get; set; }
@@ -17,6 +22,7 @@ public with sharing class TechnicianCaseController {
 
     @AuraEnabled(cacheable=true)
     public static List<CaseSummary> getMyCases() {
+        requireTechnicianAccess();
         Id technicianContactId = getCurrentUserContactId();
         List<CaseSummary> summaries = new List<CaseSummary>();
 
@@ -25,7 +31,7 @@ public with sharing class TechnicianCaseController {
                    CreatedDate, IsClosed
             FROM Case
             WHERE Assigned_Technician__c = :technicianContactId
-            WITH USER_MODE
+            WITH SYSTEM_MODE
             ORDER BY CreatedDate DESC
         ]) {
             CaseSummary summary = new CaseSummary();
@@ -64,13 +70,14 @@ public with sharing class TechnicianCaseController {
             throw new AuraHandledException('That Case status is not available.');
         }
 
+        requireTechnicianAccess();
         Id technicianContactId = getCurrentUserContactId();
         List<Case> assignedCases = [
             SELECT Id, Status, IsClosed
             FROM Case
             WHERE Id = :caseId
             AND Assigned_Technician__c = :technicianContactId
-            WITH USER_MODE
+            WITH SYSTEM_MODE
             LIMIT 1
         ];
         if (assignedCases.isEmpty()) {
@@ -81,11 +88,9 @@ public with sharing class TechnicianCaseController {
             throw new AuraHandledException('A closed Case cannot be updated from this portal.');
         }
 
-        // USER_MODE checks every populated field on the DML record. The
-        // queried IsClosed field is read-only, so update only the field that
-        // this operation is allowed to change.
+        // Only the status is changed, on a Case already checked to be assigned to this technician.
         Case statusChange = new Case(Id = caseId, Status = newStatus);
-        Database.SaveResult result = Database.update(statusChange, AccessLevel.USER_MODE);
+        Database.SaveResult result = Database.update(statusChange, false, AccessLevel.SYSTEM_MODE);
         if (!result.isSuccess()) {
             throw new AuraHandledException(result.getErrors()[0].getMessage());
         }
@@ -96,6 +101,7 @@ public with sharing class TechnicianCaseController {
             SELECT ContactId
             FROM User
             WHERE Id = :UserInfo.getUserId()
+            WITH SYSTEM_MODE
             LIMIT 1
         ];
         if (currentUser.ContactId == null) {
@@ -104,6 +110,12 @@ public with sharing class TechnicianCaseController {
             );
         }
         return currentUser.ContactId;
+    }
+
+    private static void requireTechnicianAccess() {
+        if (!FeatureManagement.checkPermission('VoltCare_Technician_Portal')) {
+            throw new AuraHandledException('Technician portal access is required.');
+        }
     }
 
     private static Boolean isActiveCaseStatus(String requestedStatus) {
