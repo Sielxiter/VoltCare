@@ -159,6 +159,7 @@ public with sharing class BorneTelemetryHandler {
             }
         }
         RiskPredictionJob.enqueueFor(handledEvents, borneByExternalId);
+        TelemetryRetention.purge();
     }
 
     private static Boolean processTelemetry(

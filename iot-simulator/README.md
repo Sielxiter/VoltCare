@@ -81,6 +81,10 @@ A Developer Edition org allows 15,000 a day: 12 points every 3 seconds use that 
 under an hour, so for long demos raise `SIMULATION_INTERVAL_SECONDS` (10 seconds gives
 about 3 hours).
 
+Salesforce keeps only the last hour of measurements and duplicate-check records, and
+at most the newest 600 of each (`TelemetryRetention`), because a Developer Edition
+org has only 5 MB of data storage.
+
 Run the tests with:
 
 ```bash
