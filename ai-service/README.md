@@ -75,3 +75,20 @@ every 5 minutes per charging point. A score above 70 triggers the
 the charging point has no open Case, assigns the sector technician, and so sends
 the Telegram alert. Errors are logged in `Integration_Log__c` with source
 `AI Service`.
+
+## Demo deployment on AWS EC2 (free tier)
+
+The demo runs on one `t3.micro` instance in `eu-west-3`, named `voltcare-ai`:
+
+- Docker runs the service with `AI_API_KEY` set; the key is kept outside the
+  repository, in `~/.voltcare-ai-key` on the deploying machine.
+- Salesforce Named Credentials accept only `https://` addresses, so a Caddy
+  container serves the API at `https://<ip-with-dashes>.sslip.io` with a free
+  Let's Encrypt certificate. sslip.io maps that name to the IP; no domain is bought.
+- The security group opens 80 and 443 to everyone, port 22 only to the deploying
+  machine's IP, and keeps port 8000 closed to the outside.
+
+Stopping the instance changes its public IP. After restarting it, update the
+Caddy hostname and the `VoltCare_AI` Named Credential URL with the new address.
+Terminate the instance and delete the security group and key pair when the
+project ends.
