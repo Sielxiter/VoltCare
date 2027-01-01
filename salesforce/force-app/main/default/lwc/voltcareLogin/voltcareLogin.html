@@ -1,0 +1,83 @@
+<template>
+    <div class="page">
+        <section class="brand" aria-hidden="true">
+            <div class="grid"></div>
+            <div class="brand-inner">
+                <div class="logo light">
+                    <span class="bolt">
+                        <svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"></path></svg>
+                    </span>
+                    <span class="wordmark">Volt<b>Care</b></span>
+                </div>
+
+                <h1>Keep every charger<br><span class="accent">running.</span></h1>
+                <p class="lead">One place for drivers and technicians of the VoltCare charging network.</p>
+
+                <div class="charger">
+                    <svg viewBox="0 0 220 150" class="charger-art">
+                        <rect x="20" y="20" width="70" height="120" rx="12" class="station"></rect>
+                        <rect x="32" y="34" width="46" height="30" rx="5" class="screen"></rect>
+                        <rect x="38" y="52" width="34" height="6" rx="3" class="level"></rect>
+                        <circle cx="55" cy="90" r="9" class="plug"></circle>
+                        <path d="M90 95 C 130 95, 120 130, 160 128" class="cable"></path>
+                        <rect x="150" y="108" width="52" height="30" rx="8" class="car"></rect>
+                        <circle cx="163" cy="140" r="6" class="wheel"></circle>
+                        <circle cx="189" cy="140" r="6" class="wheel"></circle>
+                        <path d="M60 104 l-6 10 h6 l-4 9 10-13 h-6 l4-6z" class="spark"></path>
+                    </svg>
+                    <div class="pulse"></div>
+                </div>
+
+                <ul class="features">
+                    <li><span class="dot ok"></span>Live status of every charging point</li>
+                    <li><span class="dot warn"></span>AI warns before a charger breaks down</li>
+                    <li><span class="dot info"></span>Tickets reach the right technician instantly</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="panel">
+            <form class="card" onsubmit={handleSubmit} novalidate>
+                <div class="logo dark">
+                    <span class="bolt">
+                        <svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"></path></svg>
+                    </span>
+                    <span class="wordmark">Volt<b>Care</b></span>
+                </div>
+
+                <h2>Sign in</h2>
+                <p class="hint">Customers and technicians use the same portal.</p>
+
+                <template lwc:if={error}>
+                    <div class="alert" role="alert">{error}</div>
+                </template>
+
+                <label class="field">
+                    <span>Username</span>
+                    <input type="text" name="username" autocomplete="username" placeholder="name@example.com"
+                        value={username} oninput={handleUsername} disabled={busy}>
+                </label>
+
+                <label class="field">
+                    <span>Password</span>
+                    <div class="password">
+                        <input type={passwordType} name="password" autocomplete="current-password" placeholder="••••••••"
+                            value={password} oninput={handlePassword} disabled={busy}>
+                        <button type="button" class="toggle" onclick={togglePassword}>{toggleLabel}</button>
+                    </div>
+                </label>
+
+                <div class="row">
+                    <a href={forgotUrl}>Forgot your password?</a>
+                </div>
+
+                <button type="submit" class="submit" disabled={busy}>
+                    <template lwc:if={busy}><span class="spinner"></span></template>
+                    {buttonLabel}
+                </button>
+
+                <p class="footer">© {year} VoltCare · Smart EV charging maintenance</p>
+            </form>
+        </section>
+    </div>
+</template>

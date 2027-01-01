@@ -28,7 +28,9 @@
           },
           "children" : [ {
             "children" : [ {
-              "attributes" : { },
+              "attributes" : {
+                "dxpStyle" : { }
+              },
               "definition" : "c:portalHomeRouter",
               "id" : "d7bd5701-3e2f-4da3-8d59-b6dd1fcf2913",
               "type" : "component"
@@ -51,6 +53,7 @@
           "attributes" : {
             "customHeadTags" : "",
             "description" : "",
+            "dxpStyle" : { },
             "pageTitle" : "Home",
             "recordId" : "{!recordId}"
           },
