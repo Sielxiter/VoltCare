@@ -1,15 +1,44 @@
-/*
- * Your global styles here
- */
+/* VoltCare: the portal components draw their own full-page layout. */
 html,
 body {
-    height: 100%;
+    min-height: 100%;
 }
 
 html {
-    background: white;
+    background: #f4f7fa;
 }
 
 body {
     margin: 0;
+}
+
+webruntime-router-container {
+    display: block;
+}
+
+/* Remove the builder's section padding and width cap, so pages run edge to edge. */
+community_layout-section.comm-section-container {
+    padding: 0 !important;
+}
+
+community_layout-section .columns-content {
+    max-width: none !important;
+    padding: 0 !important;
+    gap: 0 !important;
+}
+
+community_layout-column {
+    padding: 0 !important;
+}
+
+/* The hidden SEO component adds a 24px strip under every page. */
+community_builder-seo-assistant.component-wrapper-spacer {
+    margin: 0 !important;
+}
+
+/* The theme header holds the VoltCare user bar: keep it on top while scrolling. */
+community_byo-scoped-header-and-footer > header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
 }

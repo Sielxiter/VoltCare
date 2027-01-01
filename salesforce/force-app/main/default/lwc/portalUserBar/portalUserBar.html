@@ -1,0 +1,21 @@
+<template>
+    <template lwc:if={signedIn}>
+        <header class="bar">
+            <a class="logo" href={homeUrl}>
+                <span class="bolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"></path></svg></span>
+                <span class="wordmark">Volt<b>Care</b></span>
+            </a>
+            <div class="user">
+                <span class="avatar" aria-hidden="true">{initials}</span>
+                <span class="who">
+                    <span class="name">{name}</span>
+                    <span class={roleClass}>{role}</span>
+                </span>
+                <button type="button" class="logout" onclick={logout} disabled={leaving}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"></path></svg>
+                    Log out
+                </button>
+            </div>
+        </header>
+    </template>
+</template>

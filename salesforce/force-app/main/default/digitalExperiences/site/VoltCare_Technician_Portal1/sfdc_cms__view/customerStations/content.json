@@ -69,7 +69,7 @@
     },
     "dataProviders" : [ ],
     "themeLayoutType" : "Inner",
-    "viewType" : "custom-stations"
+    "viewType" : "custom-customer-stations"
   },
   "urlName" : "customer-stations"
 }

@@ -1,0 +1,69 @@
+<template>
+    <div class="page">
+        <c-voltcare-auth-brand mode="register"></c-voltcare-auth-brand>
+
+        <section class="panel">
+            <form class="card" onsubmit={handleSubmit} novalidate>
+                <div class="logo">
+                    <span class="bolt">
+                        <svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"></path></svg>
+                    </span>
+                    <span class="wordmark">Volt<b>Care</b></span>
+                </div>
+
+                <h2>Create your account</h2>
+                <p class="hint">Free for every driver of the VoltCare network.</p>
+
+                <template lwc:if={error}>
+                    <div class="alert" role="alert">{error}</div>
+                </template>
+
+                <div class="names">
+                    <label class="field">
+                        <span>First name</span>
+                        <input type="text" name="firstName" autocomplete="given-name" placeholder="Sara"
+                            value={firstName} oninput={handleInput} disabled={busy}>
+                    </label>
+                    <label class="field">
+                        <span>Last name</span>
+                        <input type="text" name="lastName" autocomplete="family-name" placeholder="Benali"
+                            value={lastName} oninput={handleInput} disabled={busy}>
+                    </label>
+                </div>
+
+                <label class="field">
+                    <span>Email</span>
+                    <input type="email" name="email" autocomplete="email" placeholder="name@example.com"
+                        value={email} oninput={handleInput} disabled={busy}>
+                </label>
+
+                <label class="field">
+                    <span>Password</span>
+                    <div class="password">
+                        <input type={passwordType} name="password" autocomplete="new-password" placeholder="At least 8 characters"
+                            value={password} oninput={handleInput} disabled={busy}>
+                        <button type="button" class="toggle" onclick={togglePassword}>{toggleLabel}</button>
+                    </div>
+                    <template lwc:if={showMeter}>
+                        <div class={meterClass} aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                        <span class="meter-label">Password strength: {strengthLabel}</span>
+                    </template>
+                </label>
+
+                <label class="field">
+                    <span>Confirm password</span>
+                    <input type={passwordType} name="confirm" autocomplete="new-password" placeholder="Type it again"
+                        value={confirm} oninput={handleInput} disabled={busy}>
+                </label>
+
+                <button type="submit" class="submit" disabled={busy}>
+                    <template lwc:if={busy}><span class="spinner"></span></template>
+                    {buttonLabel}
+                </button>
+
+                <p class="switch">Already have an account? <a href={loginUrl}>Sign in</a></p>
+                <p class="footer">© {year} VoltCare · Smart EV charging maintenance</p>
+            </form>
+        </section>
+    </div>
+</template>

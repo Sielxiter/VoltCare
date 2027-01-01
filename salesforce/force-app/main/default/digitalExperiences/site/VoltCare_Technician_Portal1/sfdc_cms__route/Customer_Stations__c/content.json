@@ -4,9 +4,9 @@
   "contentBody" : {
     "activeViewId" : "customerStations",
     "configurationTags" : [ ],
-      "pageAccess" : "RequiresLogin",
-    "routeType" : "custom-stations",
-    "urlPrefix" : "stations"
+    "pageAccess" : "RequiresLogin",
+    "routeType" : "custom-customer-stations",
+    "urlPrefix" : "customer-stations"
   },
   "urlName" : "customer-stations"
 }

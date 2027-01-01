@@ -1,5 +1,5 @@
-:host { display:block; }
-.panel { background:#fff; border:1px solid #e4ebf3; border-radius:12px; padding:22px 24px; margin-bottom:20px; }
+:host { --slds-c-button-brand-color-background: #12a56c; --slds-c-button-brand-color-border: #12a56c; --slds-c-button-brand-color-background-hover: #0c7a50; --slds-c-button-brand-color-border-hover: #0c7a50; --slds-g-color-brand-base-50: #12a56c;  display:block; }
+.panel { background:#fff; border:1px solid #e6ecf2; border-radius:16px; box-shadow:0 4px 16px rgba(11,29,46,.05); padding:22px 24px; margin-bottom:20px; }
 h2 { font-size:17px; font-weight:700; margin-bottom:16px; }
 .table-wrap { overflow-x:auto; }
 table { width:100%; border-collapse:collapse; font-size:14px; }

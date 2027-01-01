@@ -1,0 +1,37 @@
+<template>
+    <section class="brand" aria-hidden="true">
+            <div class="grid"></div>
+            <div class="brand-inner">
+                <div class="logo light">
+                    <span class="bolt">
+                        <svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"></path></svg>
+                    </span>
+                    <span class="wordmark">Volt<b>Care</b></span>
+                </div>
+
+                <h1>{copy.title}<br><span class="accent">{copy.accent}</span></h1>
+                <p class="lead">{copy.lead}</p>
+
+                <div class="charger">
+                    <svg viewBox="0 0 220 150" class="charger-art">
+                        <rect x="20" y="20" width="70" height="120" rx="12" class="station"></rect>
+                        <rect x="32" y="34" width="46" height="30" rx="5" class="screen"></rect>
+                        <rect x="38" y="52" width="34" height="6" rx="3" class="level"></rect>
+                        <circle cx="55" cy="90" r="9" class="plug"></circle>
+                        <path d="M90 95 C 130 95, 120 130, 160 128" class="cable"></path>
+                        <rect x="150" y="108" width="52" height="30" rx="8" class="car"></rect>
+                        <circle cx="163" cy="140" r="6" class="wheel"></circle>
+                        <circle cx="189" cy="140" r="6" class="wheel"></circle>
+                        <path d="M60 104 l-6 10 h6 l-4 9 10-13 h-6 l4-6z" class="spark"></path>
+                    </svg>
+                    <div class="pulse"></div>
+                </div>
+
+                <ul class="features">
+                    <template for:each={copy.features} for:item="feature">
+                        <li key={feature.id}><span class={feature.css}></span>{feature.text}</li>
+                    </template>
+                </ul>
+            </div>
+        </section>
+</template>

@@ -1,0 +1,51 @@
+<template>
+    <div class="page">
+        <c-voltcare-auth-brand mode="login"></c-voltcare-auth-brand>
+
+        <section class="panel">
+            <form class="card" onsubmit={handleSubmit} novalidate>
+                <div class="logo dark">
+                    <span class="bolt">
+                        <svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"></path></svg>
+                    </span>
+                    <span class="wordmark">Volt<b>Care</b></span>
+                </div>
+
+                <h2>Sign in</h2>
+                <p class="hint">Customers and technicians use the same portal.</p>
+
+                <template lwc:if={error}>
+                    <div class="alert" role="alert">{error}</div>
+                </template>
+
+                <label class="field">
+                    <span>Email or username</span>
+                    <input type="text" name="username" autocomplete="username" placeholder="name@example.com"
+                        value={username} oninput={handleUsername} disabled={busy}>
+                </label>
+
+                <label class="field">
+                    <span>Password</span>
+                    <div class="password">
+                        <input type={passwordType} name="password" autocomplete="current-password" placeholder="••••••••"
+                            value={password} oninput={handlePassword} disabled={busy}>
+                        <button type="button" class="toggle" onclick={togglePassword}>{toggleLabel}</button>
+                    </div>
+                </label>
+
+                <div class="row">
+                    <a href={forgotUrl}>Forgot your password?</a>
+                </div>
+
+                <button type="submit" class="submit" disabled={busy}>
+                    <template lwc:if={busy}><span class="spinner"></span></template>
+                    {buttonLabel}
+                </button>
+
+                <p class="switch">New to VoltCare? <a href={registerUrl}>Create an account</a></p>
+
+                <p class="footer">© {year} VoltCare · Smart EV charging maintenance</p>
+            </form>
+        </section>
+    </div>
+</template>
