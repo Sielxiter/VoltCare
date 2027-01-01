@@ -212,4 +212,33 @@ private class BorneTelemetryHandlerTest {
         System.assertEquals(0, [SELECT Count() FROM Session_Recharge__c]);
         System.assertEquals('Hors service', [SELECT Status__c FROM Borne__c WHERE Id = :borne.Id].Status__c);
     }
+
+    @IsTest
+    static void outOfServicePointIgnoresStatusChangesFromTheCharger() {
+        Borne__c borne = [SELECT Id FROM Borne__c WHERE External_Id__c = 'B001'];
+        borne.Status__c = 'Hors service';
+        borne.Last_Status_Timestamp__c = Datetime.newInstanceGMT(2026, 12, 1, 8, 0, 0);
+        update borne;
+
+        Test.startTest();
+        EventBus.publish(new List<Borne_Telemetry__e>{
+            new Borne_Telemetry__e(
+                Message_Id__c = 'message-charging-on-broken-point',
+                Borne_Id__c = 'B001',
+                Event_Type__c = 'STATUS_CHANGED',
+                Status__c = 'En charge',
+                Timestamp__c = Datetime.newInstanceGMT(2026, 12, 1, 9, 0, 0)
+            ),
+            new Borne_Telemetry__e(
+                Message_Id__c = 'message-available-on-broken-point',
+                Borne_Id__c = 'B001',
+                Event_Type__c = 'STATUS_CHANGED',
+                Status__c = 'Disponible',
+                Timestamp__c = Datetime.newInstanceGMT(2026, 12, 1, 9, 1, 0)
+            )
+        });
+        Test.stopTest();
+
+        System.assertEquals('Hors service', [SELECT Status__c FROM Borne__c WHERE Id = :borne.Id].Status__c);
+    }
 }
