@@ -4,5 +4,9 @@
         <apexClass>PortalLoginController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>PortalRegisterController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <custom>false</custom>
 </Profile>

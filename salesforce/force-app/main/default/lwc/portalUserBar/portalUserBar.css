@@ -4,7 +4,9 @@
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.75rem 1.5rem;
+    box-sizing: border-box;
+    height: 64px;
+    padding: 0 1.5rem;
     background: linear-gradient(120deg, #0b1d2e 0%, #0d2f40 60%, #0e4f52 100%);
     color: #fff;
     box-shadow: 0 2px 12px rgba(11, 29, 46, 0.18);
@@ -20,6 +22,7 @@
     background: linear-gradient(135deg, #1fd18b, #0fb5a0);
 }
 .bolt svg { width: 1.15rem; height: 1.15rem; fill: #06261b; }
+.wordmark, .wordmark b { color: #fff; }
 .wordmark { font-size: 1.25rem; letter-spacing: -0.02em; }
 .wordmark b { font-weight: 800; }
 
@@ -63,5 +66,5 @@
 
 @media (max-width: 600px) {
     .who { display: none; }
-    .bar { padding: 0.6rem 1rem; }
+    .bar { padding: 0 1rem; }
 }

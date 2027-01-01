@@ -25,7 +25,7 @@ public without sharing class PortalLoginController {
 
     // Only paths inside this site: never send a user to another domain after login.
     @TestVisible
-    private static String safeStartUrl(String startUrl) {
+    public static String safeStartUrl(String startUrl) {
         if (String.isBlank(startUrl) || !startUrl.startsWith('/') || startUrl.startsWith('//') || startUrl.contains('\\')) {
             return null;
         }

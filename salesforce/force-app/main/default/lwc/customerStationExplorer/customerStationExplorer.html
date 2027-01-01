@@ -1,7 +1,7 @@
 <template>
     <div class="workspace">
         <aside class="sidebar">
-            <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M13 2 5 14h6l-1 8 9-13h-6z" fill="#fff"></path></svg></span>VoltCare</div>
+            <p class="nav-heading">MY CHARGING</p>
             <nav aria-label="Customer portal">
                 <template for:each={navItems} for:item="item">
                     <button key={item.id} type="button" class={item.css} aria-current={item.current} data-view={item.id} onclick={navigate}>

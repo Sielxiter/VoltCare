@@ -28,6 +28,7 @@ export default class VoltcareLogin extends LightningElement {
 
     get homeUrl() { return `${basePath}/`; }
     get forgotUrl() { return `${basePath}/ForgotPassword`; }
+    get registerUrl() { return `${basePath}/SelfRegister`; }
     get passwordType() { return this.showPassword ? 'text' : 'password'; }
     get toggleLabel() { return this.showPassword ? 'Hide' : 'Show'; }
     get buttonLabel() { return this.busy ? 'Signing in…' : 'Sign in'; }
