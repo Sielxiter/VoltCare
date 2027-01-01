@@ -109,6 +109,25 @@ cd iot-simulator
 .venv/bin/python -m unittest discover tests
 ```
 
+## Control Center
+
+The **Control Center** tab of the Voltcare app in Salesforce drives the simulator
+through the gateway's snapshot, so it works wherever the simulator runs:
+
+- **Start / Pause**: while paused the simulator sends nothing and no wear builds up.
+- **Speed**: one round every 3, 10 or 30 seconds (it overrides
+  `SIMULATION_INTERVAL_SECONDS`).
+- Per charging point: **Break down** (a fault now), **Wear out** (wear jumps to 65 %
+  and the risk score climbs within about a minute, with the AI service running) and
+  **Repair** (closes its Cases; the wear resets).
+- **Reset demo**: closes every Case on a charging point, ends every active session
+  and sets every point available with no risk history.
+
+The simulator and the gateway must be running for the buttons to act: the page
+warns when no events arrive. Commands older than a minute are ignored, so a
+restart does not replay them. After Start, the simulator resumes within about
+15 seconds (the gateway syncs less often while paused).
+
 ## Test one known client
 
 To make every new simulated charging session use the Salesforce Contact with external ID

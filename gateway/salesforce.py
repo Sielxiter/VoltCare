@@ -3,6 +3,7 @@
 import os
 import time
 from typing import Any
+from urllib.parse import urlencode
 
 import requests
 
@@ -113,28 +114,82 @@ class SalesforcePublisher:
             params = None
         return records
 
-    def fetch_state(self) -> dict[str, dict[str, Any]]:
-        """Return each charging point's status and its active session, keyed by external ID.
+    def composite_queries(self, queries: dict[str, str]) -> dict[str, list[dict[str, Any]]]:
+        """Run several small SOQL queries in one Composite API request (one API call).
 
-        The simulator uses this to follow changes made in Salesforce, such as a
-        session a customer starts or stops in the portal.
+        Returns the records of each query by name. Results are not paginated, so use
+        it only for queries that return fewer than 2,000 records.
         """
-        state: dict[str, dict[str, Any]] = {}
-        # One query (one API call): each point with its active session, if any.
-        for borne in self.query(
-            "SELECT External_Id__c, Status__c, Last_Status_Timestamp__c, Last_Maintenance__c, "
-            "(SELECT External_Id__c, Client__r.External_Id__c, Energy__c "
-            "FROM Charging_Sessions__r WHERE Status__c = 'En cours' "
-            "ORDER BY Start_Time__c DESC LIMIT 1) "
-            "FROM Borne__c"
-        ):
+        if not self.access_token or not self.instance_url:
+            self._authenticate()
+        base = f"/services/data/v{self.api_version}"
+        body = {
+            "allOrNone": True,
+            "compositeRequest": [
+                {
+                    "method": "GET",
+                    "url": f"{base}/query?{urlencode({'q': soql})}",
+                    "referenceId": name,
+                }
+                for name, soql in queries.items()
+            ],
+        }
+        for attempt in range(2):
+            try:
+                response = self.session.post(
+                    f"{self.instance_url}{base}/composite",
+                    json=body,
+                    headers={"Authorization": f"Bearer {self.access_token}"},
+                    timeout=15,
+                )
+            except requests.RequestException as exc:
+                raise RuntimeError("Could not reach Salesforce for a query") from exc
+            if response.status_code == 401 and attempt == 0:
+                self._authenticate()
+                continue
+            break
+        if not response.ok:
+            raise RuntimeError(f"Salesforce query failed (HTTP {response.status_code})")
+        results: dict[str, list[dict[str, Any]]] = {}
+        for part in response.json().get("compositeResponse", []):
+            if part.get("httpStatusCode") != 200:
+                raise RuntimeError(f"Salesforce query {part.get('referenceId')} failed (HTTP {part.get('httpStatusCode')})")
+            results[part["referenceId"]] = part["body"].get("records", [])
+        return results
+
+    def fetch_state(self) -> dict[str, Any]:
+        """Return Salesforce's view of the demo for the simulator, in one API call.
+
+        "bornes": each charging point's status, active session, last maintenance and
+        last demo command, keyed by external ID. The simulator follows changes made
+        in Salesforce, such as a session a customer starts or stops in the portal.
+        "control": whether the simulator should run and how fast, set from the
+        Control Center, or None if no control record exists yet.
+        """
+        results = self.composite_queries(
+            {
+                "bornes": "SELECT External_Id__c, Status__c, Last_Status_Timestamp__c, Last_Maintenance__c, "
+                "Demo_Command__c, Demo_Command_At__c, "
+                "(SELECT External_Id__c, Client__r.External_Id__c, Energy__c "
+                "FROM Charging_Sessions__r WHERE Status__c = 'En cours' "
+                "ORDER BY Start_Time__c DESC LIMIT 1) "
+                "FROM Borne__c",
+                "control": "SELECT Running__c, Interval_Seconds__c FROM Simulator_Control__c "
+                "WHERE Name = 'Default' LIMIT 1",
+            }
+        )
+        bornes: dict[str, dict[str, Any]] = {}
+        for borne in results["bornes"]:
             sessions = (borne.get("Charging_Sessions__r") or {}).get("records") or []
             session = sessions[0] if sessions else None
-            state[borne["External_Id__c"]] = {
+            command = borne.get("Demo_Command__c")
+            bornes[borne["External_Id__c"]] = {
                 "status": borne["Status__c"],
                 "status_at": borne["Last_Status_Timestamp__c"],
                 # A maintenance Case was closed: the simulator resets the point's wear.
                 "maintained_at": borne.get("Last_Maintenance__c"),
+                # A button pressed in the Control Center (FAULT or WEAR).
+                "command": {"type": command, "at": borne.get("Demo_Command_At__c")} if command else None,
                 "session": {
                     "id": session["External_Id__c"],
                     "client_id": (session.get("Client__r") or {}).get("External_Id__c"),
@@ -143,7 +198,16 @@ class SalesforcePublisher:
                 if session
                 else None,
             }
-        return state
+        controls = results["control"]
+        control = (
+            {
+                "running": bool(controls[0].get("Running__c")),
+                "interval_seconds": controls[0].get("Interval_Seconds__c"),
+            }
+            if controls
+            else None
+        )
+        return {"bornes": bornes, "control": control}
 
     def publish(self, event: dict[str, Any]) -> None:
         payload = {FIELD_MAPPING[key]: value for key, value in event.items()}

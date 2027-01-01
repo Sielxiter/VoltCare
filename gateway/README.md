@@ -33,5 +33,10 @@ publishes them, retained, on the MQTT topic `voltcare/state`. The simulator uses
 this to follow what happens in Salesforce: a session a customer starts or stops
 in the portal, or a point a technician repairs. See `iot-simulator/README.md`.
 
-Each sync is one API call (720 an hour at 5 seconds), which counts against the org's daily API limit
-together with the published events.
+The same sync reads the Control Center settings (`Simulator_Control__c`: running or
+paused, speed) and each point's last demo command (`Borne__c.Demo_Command__c`), and
+passes them on in the snapshot.
+
+Each sync is one API call (a Composite request with two queries; 720 an hour at
+5 seconds), which counts against the org's daily API limit together with the
+published events. While the simulator is paused, the gateway syncs every 15 seconds.

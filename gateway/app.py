@@ -19,6 +19,7 @@ BROKER_PORT = int(os.getenv("MQTT_PORT", "1883"))
 TOPIC = "voltcare/bornes/+/events"
 STATE_TOPIC = "voltcare/state"
 SYNC_INTERVAL_SECONDS = float(os.getenv("SYNC_INTERVAL_SECONDS", "5"))
+PAUSED_SYNC_INTERVAL_SECONDS = 15
 publisher = SalesforcePublisher()
 
 
@@ -47,17 +48,21 @@ def sync_state(client: mqtt.Client, stop: threading.Event) -> None:
     repair a point. The simulator reads this snapshot to follow those changes.
     The message is retained so a simulator started later gets it at once.
     """
+    paused = False
     while not stop.is_set():
         try:
+            state = publisher.fetch_state()
             snapshot = {
                 "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-                "bornes": publisher.fetch_state(),
+                **state,
             }
             client.publish(STATE_TOPIC, json.dumps(snapshot), qos=1, retain=True)
+            paused = bool(state["control"]) and not state["control"]["running"]
         except (RuntimeError, ValueError, KeyError) as exc:
             # Keep syncing: a missed snapshot only delays the simulator by one interval.
             print(f"State sync error: {exc}")
-        stop.wait(SYNC_INTERVAL_SECONDS)
+        # While paused from the Control Center, sync less often to save API calls.
+        stop.wait(PAUSED_SYNC_INTERVAL_SECONDS if paused else SYNC_INTERVAL_SECONDS)
 
 
 def main() -> None:
