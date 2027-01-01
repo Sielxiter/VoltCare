@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Risk_Score_History__c</fullName>
+    <description>Recent AI risk scores, one "timestamp;score" line each, newest last. Kept on the charging point so the trend costs no extra records.</description>
+    <label>Risk Score History</label>
+    <length>32768</length>
+    <type>LongTextArea</type>
+    <visibleLines>5</visibleLines>
+</CustomField>

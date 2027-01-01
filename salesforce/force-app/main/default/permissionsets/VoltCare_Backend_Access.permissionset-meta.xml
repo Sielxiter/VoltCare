@@ -43,6 +43,8 @@
     <fieldPermissions><editable>false</editable><field>Integration_Log__c.Borne__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Borne__c.Risk_Score__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Borne__c.Risk_Score_Timestamp__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Borne__c.Risk_Score_History__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Borne__c.Last_Maintenance__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Case.Risk_Score__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Case.Maintenance_Type__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Case.Borne__c</field><readable>true</readable></fieldPermissions>

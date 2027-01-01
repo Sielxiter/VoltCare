@@ -1,0 +1,47 @@
+<template>
+    <article class="card">
+        <header class="head">
+            <div>
+                <h2>AI failure risk</h2>
+                <small>Last hour of scores from the VoltCare AI service</small>
+            </div>
+            <div class="now">
+                <span class="score" if:true={hasPoints}>{score}</span>
+                <span class={level.css}>{level.label}</span>
+            </div>
+        </header>
+
+        <p class="error" if:true={error}>The risk scores could not be loaded.</p>
+
+        <template if:true={hasPoints}>
+            <svg class="chart" viewBox={viewBox} role="img" aria-label="Risk score over the last hour">
+                <rect class="band high" x={chartLeft} y={highTop} width={chartWidth} height={highHeight}></rect>
+                <rect class="band watch" x={chartLeft} y={watchTop} width={chartWidth} height={watchHeight}></rect>
+                <rect class="band low" x={chartLeft} y={lowTop} width={chartWidth} height={lowHeight}></rect>
+                <template for:each={axis} for:item="tick">
+                    <text key={tick.value} class="tick" x="28" y={tick.y} text-anchor="end">{tick.value}</text>
+                </template>
+                <line class="threshold" x1={chartLeft} x2={chartRight} y1={thresholdY} y2={thresholdY}></line>
+                <text class="threshold-label" x={chartRight} y={thresholdLabelY} text-anchor="end">70: preventive Case</text>
+                <path class="area" d={areaPath}></path>
+                <path class="line" d={linePath}></path>
+                <template for:each={dots} for:item="dot">
+                    <circle key={dot.key} class={dot.css} cx={dot.cx} cy={dot.cy} r="3">
+                        <title>{dot.title}</title>
+                    </circle>
+                </template>
+                <circle class="last" cx={lastX} cy={lastY} r="6"></circle>
+                <text class="tick" x={chartLeft} y={labelY}>{startLabel}</text>
+                <text class="tick" x={chartRight} y={labelY} text-anchor="end">{endLabel}</text>
+            </svg>
+        </template>
+
+        <p class="empty" if:false={hasPoints}>No score yet. Scores appear while the point is charging, about once a minute.</p>
+
+        <footer class="facts">
+            <span if:true={trend} class={trend.css}>{trend.text}</span>
+            <span if:true={scoredAt}>Last score at {scoredAt}</span>
+            <span>Last maintenance: {maintainedAt}</span>
+        </footer>
+    </article>
+</template>

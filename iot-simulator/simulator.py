@@ -19,7 +19,7 @@ BROKER_HOST = os.getenv("MQTT_HOST", "127.0.0.1")
 BROKER_PORT = int(os.getenv("MQTT_PORT", "1883"))
 CHARGER_COUNT = int(os.getenv("CHARGER_COUNT", "15"))
 CLIENT_COUNT = int(os.getenv("CLIENT_COUNT", "12"))
-INTERVAL_SECONDS = float(os.getenv("SIMULATION_INTERVAL_SECONDS", "3"))
+INTERVAL_SECONDS = float(os.getenv("SIMULATION_INTERVAL_SECONDS", "10"))
 FIXED_TEST_CLIENT = os.getenv("FIXED_TEST_CLIENT", "false").strip().lower() in {
     "1",
     "true",
@@ -27,8 +27,19 @@ FIXED_TEST_CLIENT = os.getenv("FIXED_TEST_CLIENT", "false").strip().lower() in {
     "on",
 }
 TEST_CLIENT_ID = os.getenv("TEST_CLIENT_ID", "C001").strip()
-# Chance per event that a charging point breaks down.
-FAULT_CHANCE = float(os.getenv("FAULT_CHANCE", "0.005"))
+# Chance per event that a healthy charging point breaks down.
+FAULT_CHANCE = float(os.getenv("FAULT_CHANCE", "0.0005"))
+# Points that wear out quickly, so the AI risk score rises during a demo.
+WEARING_POINTS = {
+    point.strip() for point in os.getenv("WEARING_POINTS", "B004,B009").split(",") if point.strip()
+}
+# Wear gained per minute of charging by a wearing point (0 = new, 1 = worn out).
+# At 0.08, the AI risk score passes 70 after about 10 minutes.
+WEAR_PER_MINUTE = float(os.getenv("WEAR_PER_MINUTE", "0.08"))
+# Every other point ages very slowly.
+BASE_WEAR_PER_MINUTE = 0.002
+# Above this wear the point is likely to break down if nobody services it.
+CRITICAL_WEAR = 0.75
 
 STATUS_AVAILABLE = "Disponible"
 STATUS_CHARGING = "En charge"
@@ -79,6 +90,13 @@ class SimulatedBorne:
     # True while the gateway sends Salesforce state. A broken point then waits for
     # a technician to repair it in Salesforce instead of repairing itself.
     follows_salesforce: bool = False
+    # Hardware wear, 0 (new) to 1 (worn out). It makes readings drift, which the AI
+    # service detects, and makes breakdowns more likely. Servicing resets it.
+    wear: float = 0.0
+    wear_per_minute: float = BASE_WEAR_PER_MINUTE
+    last_aged_at: datetime | None = None
+    # Last maintenance seen in Salesforce (a Case on this point was closed).
+    maintained_at: datetime | None = None
 
     def event(self, event_type: str, **optional_fields: object) -> dict[str, object]:
         """Create the normalized payload consumed by the MQTT gateway."""
@@ -100,6 +118,29 @@ class SimulatedBorne:
         self.energy = 0.0
         self.portal_session = False
 
+    def service(self) -> None:
+        """A technician serviced or repaired the point: it is as good as new."""
+        self.wear = 0.0
+
+    def age(self, now: datetime | None = None) -> None:
+        """Add wear for the time since the last event: most while charging, none while broken."""
+        now = now or datetime.now(timezone.utc)
+        if self.last_aged_at is not None and self.status != STATUS_OUT_OF_SERVICE:
+            minutes = (now - self.last_aged_at).total_seconds() / 60
+            factor = 1.0 if self.status == STATUS_CHARGING else 0.2
+            before = self.wear
+            self.wear = min(1.0, self.wear + self.wear_per_minute * minutes * factor)
+            if int(self.wear * 10) > int(before * 10):
+                print(f"{self.borne_id}: wear {self.wear:.0%}")
+        self.last_aged_at = now
+
+    def fault_chance(self) -> float:
+        """Breakdowns become likely once wear passes CRITICAL_WEAR."""
+        base = PORTAL_FAULT_CHANCE if self.portal_session else FAULT_CHANCE
+        if self.wear <= CRITICAL_WEAR:
+            return base
+        return base + 0.05 * (self.wear - CRITICAL_WEAR) / (1 - CRITICAL_WEAR)
+
     def remember(self, session_id: str) -> None:
         if len(self.known_sessions) > 200:
             self.known_sessions.clear()
@@ -117,6 +158,12 @@ class SimulatedBorne:
         self.follows_salesforce = bool(salesforce)
         if not salesforce:
             return None
+        maintained_at = parse_timestamp(salesforce.get("maintained_at"))
+        if maintained_at and (self.maintained_at is None or maintained_at > self.maintained_at):
+            if self.maintained_at is not None and self.wear >= 0.01:
+                print(f"{self.borne_id}: serviced in Salesforce, wear reset from {self.wear:.0%}")
+            self.maintained_at = maintained_at
+            self.service()
         sf_status = salesforce.get("status")
         sf_at = parse_timestamp(salesforce.get("status_at"))
         sf_session = salesforce.get("session")
@@ -178,16 +225,19 @@ class SimulatedBorne:
         # 4. Status changed in Salesforce: repaired, or set out of service by hand.
         if sf_status != self.status and sf_status in (STATUS_AVAILABLE, STATUS_OUT_OF_SERVICE):
             print(f"{self.borne_id}: status set to {sf_status} in Salesforce")
+            if self.status == STATUS_OUT_OF_SERVICE:
+                self.service()  # Repaired by a technician.
             self.status = sf_status
             self.changed_at = sf_at
         return None
 
     def next_event(self) -> dict[str, object]:
         """Advance the charger state and return exactly one valid event."""
+        self.age()
         chance = self.randomizer.random()
 
         if self.status == STATUS_AVAILABLE:
-            if chance < FAULT_CHANCE:
+            if chance < self.fault_chance():
                 self.status = STATUS_OUT_OF_SERVICE
                 return self.event("FAULT", error_code="SIMULATED_CONNECTOR_ERROR")
             if chance < 0.30:
@@ -210,8 +260,7 @@ class SimulatedBorne:
 
         if self.status == STATUS_CHARGING:
             self.energy = round(self.energy + self.randomizer.uniform(0.2, 1.5), 2)
-            fault_chance = PORTAL_FAULT_CHANCE if self.portal_session else FAULT_CHANCE
-            if chance < fault_chance:
+            if chance < self.fault_chance():
                 self.status = STATUS_OUT_OF_SERVICE
                 return self.event("FAULT", error_code="SIMULATED_OVER_TEMPERATURE")
             # A portal session ends only when the customer presses Stop.
@@ -237,11 +286,18 @@ class SimulatedBorne:
         return self.telemetry()
 
     def telemetry(self) -> dict[str, object]:
-        """Return a measurement. Session data is omitted when the charger is idle."""
+        """Return a measurement. Session data is omitted when the charger is idle.
+
+        A worn point runs hotter, its voltage drifts away from 230 V and it draws a
+        high current: the pattern the AI risk model was trained to recognise.
+        """
+        r, wear = self.randomizer, self.wear
+        temperature = r.uniform(20, 45) * (1 - wear) + wear * r.gauss(62, 6)
+        voltage = r.gauss(230, 3) + r.choice([-1, 1]) * wear * r.gauss(20, 4)
         values: dict[str, object] = {
-            "temperature": round(self.randomizer.uniform(20, 45), 2),
-            "voltage": round(self.randomizer.uniform(220, 240), 2),
-            "current": round(self.randomizer.uniform(6, 32), 2)
+            "temperature": round(temperature, 2),
+            "voltage": round(voltage, 2),
+            "current": round(max(0.0, r.uniform(6, 32) * (1 - wear) + wear * r.gauss(30, 4)), 2)
             if self.status == STATUS_CHARGING
             else 0.0,
         }
@@ -312,6 +368,9 @@ def main() -> None:
     client.loop_start()
 
     bornes = [SimulatedBorne(f"B{number:03d}") for number in range(1, CHARGER_COUNT + 1)]
+    for borne in bornes:
+        if borne.borne_id in WEARING_POINTS:
+            borne.wear_per_minute = WEAR_PER_MINUTE
     client_mode = (
         f"fixed test client {TEST_CLIENT_ID}"
         if FIXED_TEST_CLIENT
@@ -321,6 +380,8 @@ def main() -> None:
         f"Simulating {len(bornes)} charging points every {INTERVAL_SECONDS} seconds "
         f"using {client_mode}."
     )
+    if WEARING_POINTS:
+        print(f"Wearing out quickly: {', '.join(sorted(WEARING_POINTS))} ({WEAR_PER_MINUTE:g} per minute of charging).")
     try:
         while True:
             state = salesforce_state.bornes()

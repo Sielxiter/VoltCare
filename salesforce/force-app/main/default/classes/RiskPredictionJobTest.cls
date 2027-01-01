@@ -111,14 +111,33 @@ private class RiskPredictionJobTest {
         RiskPredictionJob.enqueueFor(new List<Borne_Telemetry__e>{ idle }, byId);
         System.assertEquals(0, Limits.getQueueableJobs(), 'Idle telemetry has no energy and must not be scored');
 
-        point.Risk_Score_Timestamp__c = at.addMinutes(-2);
+        point.Risk_Score_Timestamp__c = at.addSeconds(-30);
         Borne_Telemetry__e charging = idle.clone();
         charging.Energy__c = 5;
         RiskPredictionJob.enqueueFor(new List<Borne_Telemetry__e>{ charging }, byId);
-        System.assertEquals(0, Limits.getQueueableJobs(), 'A point scored 2 minutes ago must wait');
+        System.assertEquals(0, Limits.getQueueableJobs(), 'A point scored 30 seconds ago must wait');
 
-        point.Risk_Score_Timestamp__c = at.addMinutes(-6);
+        point.Risk_Score_Timestamp__c = at.addMinutes(-2);
         RiskPredictionJob.enqueueFor(new List<Borne_Telemetry__e>{ charging }, byId);
         System.assertEquals(1, Limits.getQueueableJobs());
+    }
+
+    @IsTest static void scoresAreKeptAsAHistory() {
+        Datetime at = Datetime.newInstanceGmt(2026, 12, 30, 9, 15, 0);
+        run(new Mock(200, 12.34), at);
+        System.assertEquals('2026-12-30T09:15:00Z;12.3',
+            [SELECT Risk_Score_History__c FROM Borne__c WHERE External_Id__c = 'B001'].Risk_Score_History__c);
+    }
+
+    @IsTest static void historyKeepsOnlyTheLatestScores() {
+        String history = null;
+        Datetime start = Datetime.newInstanceGmt(2026, 12, 30, 9, 0, 0);
+        for (Integer i = 0; i < RiskPredictionJob.HISTORY_LENGTH + 5; i++) {
+            history = RiskPredictionJob.appendHistory(history, start.addMinutes(i), i);
+        }
+        List<String> lines = history.split('\n');
+        System.assertEquals(RiskPredictionJob.HISTORY_LENGTH, lines.size());
+        System.assert(lines[0].startsWith('2026-12-30T09:05:00Z;'), 'The oldest scores are dropped first');
+        System.assert(lines[lines.size() - 1].endsWith(';' + (RiskPredictionJob.HISTORY_LENGTH + 4) + '.0'));
     }
 }
