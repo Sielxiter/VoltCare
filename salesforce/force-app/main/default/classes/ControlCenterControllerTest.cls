@@ -30,27 +30,6 @@ private class ControlCenterControllerTest {
     }
 
     @IsTest
-    static void statusShowsTheScoreThatOpenedAPreventiveCase() {
-        Borne__c borne = VoltCareTestData.chargingPoint('Disponible');
-        insert as system new Case(Subject = 'Fault', Status = 'New', Borne__c = borne.Id);
-        Case preventive = new Case(Subject = 'High failure risk', Status = 'New', Borne__c = borne.Id, Risk_Score__c = 91.19);
-        insert as system preventive;
-
-        ControlCenterController.Point point = ControlCenterController.getStatus().points[0];
-
-        System.assertEquals(2, point.openCases);
-        System.assertEquals(preventive.Id, point.riskCaseId);
-        System.assertEquals(91.19, point.riskCaseScore);
-        System.assertNotEquals(null, point.riskCaseNumber);
-    }
-
-    @IsTest
-    static void noPreventiveCaseLeavesTheTriggerEmpty() {
-        VoltCareTestData.chargingPoint('Disponible');
-        System.assertEquals(null, ControlCenterController.getStatus().points[0].riskCaseScore);
-    }
-
-    @IsTest
     static void pauseAndSpeedAreSavedOnOneControlRecord() {
         ControlCenterController.setRunning(false);
         ControlCenterController.setInterval(30);

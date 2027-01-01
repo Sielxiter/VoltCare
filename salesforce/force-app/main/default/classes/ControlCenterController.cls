@@ -31,10 +31,6 @@ public with sharing class ControlCenterController {
         @AuraEnabled public String status;
         @AuraEnabled public Decimal riskScore;
         @AuraEnabled public Integer openCases;
-        // The latest open preventive Case, if any, and the AI score that opened it.
-        @AuraEnabled public Id riskCaseId;
-        @AuraEnabled public String riskCaseNumber;
-        @AuraEnabled public Decimal riskCaseScore;
     }
 
     @AuraEnabled
@@ -45,22 +41,16 @@ public with sharing class ControlCenterController {
         result.intervalSeconds = control.Interval_Seconds__c == null ? 10 : control.Interval_Seconds__c.intValue();
 
         Map<Id, Integer> openCasesByBorne = new Map<Id, Integer>();
-        Map<Id, Case> riskCaseByBorne = new Map<Id, Case>();
         result.openCases = 0;
-        for (Case item : [
-            SELECT Id, CaseNumber, Borne__c, Risk_Score__c
+        for (AggregateResult row : [
+            SELECT Borne__c borne, COUNT(Id) total
             FROM Case
             WHERE IsClosed = false AND Borne__c != null
-            ORDER BY CreatedDate DESC
-            LIMIT 2000
+            GROUP BY Borne__c
         ]) {
-            Integer total = openCasesByBorne.containsKey(item.Borne__c) ? openCasesByBorne.get(item.Borne__c) : 0;
-            openCasesByBorne.put(item.Borne__c, total + 1);
-            result.openCases++;
-            // Preventive Cases record the score that opened them; keep the latest one.
-            if (item.Risk_Score__c != null && !riskCaseByBorne.containsKey(item.Borne__c)) {
-                riskCaseByBorne.put(item.Borne__c, item);
-            }
+            Integer total = (Integer) row.get('total');
+            openCasesByBorne.put((Id) row.get('borne'), total);
+            result.openCases += total;
         }
 
         result.points = new List<Point>();
@@ -76,12 +66,6 @@ public with sharing class ControlCenterController {
             point.status = borne.Status__c;
             point.riskScore = borne.Risk_Score__c;
             point.openCases = openCasesByBorne.containsKey(borne.Id) ? openCasesByBorne.get(borne.Id) : 0;
-            Case riskCase = riskCaseByBorne.get(borne.Id);
-            if (riskCase != null) {
-                point.riskCaseId = riskCase.Id;
-                point.riskCaseNumber = riskCase.CaseNumber;
-                point.riskCaseScore = riskCase.Risk_Score__c;
-            }
             result.points.add(point);
             if (borne.Last_Communication__c != null &&
                 (result.lastEventAt == null || borne.Last_Communication__c > result.lastEventAt)) {
