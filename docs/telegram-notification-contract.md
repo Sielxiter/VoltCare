@@ -3,7 +3,7 @@
 Status: proposed, pending team approval.
 
 ## Architecture
-Case creation → Flow assigns technician by sector → asynchronous Apex callout → Telegram Bot API. Notify only after assignment to an eligible technician. A queue assignment alone does not identify a recipient.
+Case creation → Flow calls the `TechnicianAssigner` Apex action (least busy technician of the sector, then of any sector) → asynchronous Apex callout → Telegram Bot API. Notify only after assignment to an eligible technician. A queue assignment alone does not identify a recipient.
 
 ## Data model
 - Contact.Sector__c (picklist): technician-routing sector.
