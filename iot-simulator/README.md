@@ -74,12 +74,29 @@ that point, because Salesforce may not have processed that change yet. Without t
 gateway's state (for example with `DRY_RUN=true`), the simulator works on its own as
 before and broken points repair themselves after a while.
 
-`FAULT_CHANCE` sets how often a point breaks down (default 0.005 per event).
+`FAULT_CHANCE` sets how often a point breaks down at random (default 0.0005 per event,
+about one breakdown every 30 minutes for 12 points every 10 seconds).
+
+## Predictive wear
+
+Every point slowly wears out; the points in `WEARING_POINTS` (default `B004,B009`)
+wear out quickly, `WEAR_PER_MINUTE` (default 0.08) for each minute of charging and a
+fifth of that while idle. As wear grows, their readings drift: hotter, unstable voltage,
+higher current. The AI service sees this, the risk score climbs past 70 after about
+8 minutes of charging, and Salesforce opens a preventive Case. Above 75 % wear,
+breakdowns become likely.
+
+Closing a Case on the point sets `Last_Maintenance__c`, and the simulator resets its
+wear to zero on the next sync; a repair after a breakdown does the same. The Charging
+Point record page shows the risk score history (`Risk_Score_History__c`, the last 60
+scores) as a chart.
+
+With the default `FAULT_CHANCE`, breakdowns come mostly from wear; at 0.005, 12 points
+every 10 seconds break down about once every 3 minutes.
 
 Every event is one Salesforce API call, and the gateway's sync adds 720 an hour.
-A Developer Edition org allows 15,000 a day: 12 points every 3 seconds use that up in
-under an hour, so for long demos raise `SIMULATION_INTERVAL_SECONDS` (10 seconds gives
-about 3 hours).
+A Developer Edition org allows 15,000 a day: at the default of 12 points every
+10 seconds that lasts about 3 hours (at 3 seconds, under an hour).
 
 Salesforce keeps only the last hour of measurements and duplicate-check records, and
 at most the newest 600 of each (`TelemetryRetention`), because a Developer Edition

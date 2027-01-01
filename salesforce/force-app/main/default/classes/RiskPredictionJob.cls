@@ -8,7 +8,10 @@
 public without sharing class RiskPredictionJob implements Queueable, Database.AllowsCallouts {
     @TestVisible private static final Integer MAX_CALLOUTS = 50;
     private static final Integer MAX_ATTEMPTS = 3;
-    private static final Integer THROTTLE_MINUTES = 5;
+    // One score per point per minute: enough to draw a trend, few callouts.
+    private static final Integer THROTTLE_MINUTES = 1;
+    // Scores kept in Risk_Score_History__c (one hour at one score a minute).
+    @TestVisible private static final Integer HISTORY_LENGTH = 60;
 
     public class Measurement {
         public String borneId;
@@ -126,7 +129,7 @@ public without sharing class RiskPredictionJob implements Queueable, Database.Al
 
         List<Borne__c> updates = new List<Borne__c>();
         for (Borne__c borne : [
-            SELECT Id, External_Id__c, Risk_Score_Timestamp__c
+            SELECT Id, External_Id__c, Risk_Score_Timestamp__c, Risk_Score_History__c
             FROM Borne__c
             WHERE External_Id__c IN :scoreByBorne.keySet()
             WITH SYSTEM_MODE
@@ -135,10 +138,12 @@ public without sharing class RiskPredictionJob implements Queueable, Database.Al
             Datetime measuredAt = timestampByBorne.get(borne.External_Id__c);
             // Never let an older measurement overwrite a newer score.
             if (borne.Risk_Score_Timestamp__c == null || measuredAt > borne.Risk_Score_Timestamp__c) {
+                Decimal score = scoreByBorne.get(borne.External_Id__c);
                 updates.add(new Borne__c(
                     Id = borne.Id,
-                    Risk_Score__c = scoreByBorne.get(borne.External_Id__c),
-                    Risk_Score_Timestamp__c = measuredAt
+                    Risk_Score__c = score,
+                    Risk_Score_Timestamp__c = measuredAt,
+                    Risk_Score_History__c = appendHistory(borne.Risk_Score_History__c, measuredAt, score)
                 ));
             }
         }
@@ -152,6 +157,17 @@ public without sharing class RiskPredictionJob implements Queueable, Database.Al
         if (!next.isEmpty() && !Test.isRunningTest() && Limits.getQueueableJobs() == 0) {
             System.enqueueJob(new RiskPredictionJob(next), later.isEmpty() ? 1 : 0);
         }
+    }
+
+    /** Adds a "timestamp;score" line and keeps the last HISTORY_LENGTH lines. */
+    @TestVisible
+    private static String appendHistory(String history, Datetime measuredAt, Decimal score) {
+        List<String> lines = String.isBlank(history) ? new List<String>() : history.split('\n');
+        lines.add(measuredAt.formatGmt('yyyy-MM-dd\'T\'HH:mm:ss\'Z\'') + ';' + score.setScale(1));
+        while (lines.size() > HISTORY_LENGTH) {
+            lines.remove(0);
+        }
+        return String.join(lines, '\n');
     }
 
     @TestVisible

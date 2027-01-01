@@ -122,7 +122,7 @@ class SalesforcePublisher:
         state: dict[str, dict[str, Any]] = {}
         # One query (one API call): each point with its active session, if any.
         for borne in self.query(
-            "SELECT External_Id__c, Status__c, Last_Status_Timestamp__c, "
+            "SELECT External_Id__c, Status__c, Last_Status_Timestamp__c, Last_Maintenance__c, "
             "(SELECT External_Id__c, Client__r.External_Id__c, Energy__c "
             "FROM Charging_Sessions__r WHERE Status__c = 'En cours' "
             "ORDER BY Start_Time__c DESC LIMIT 1) "
@@ -133,6 +133,8 @@ class SalesforcePublisher:
             state[borne["External_Id__c"]] = {
                 "status": borne["Status__c"],
                 "status_at": borne["Last_Status_Timestamp__c"],
+                # A maintenance Case was closed: the simulator resets the point's wear.
+                "maintained_at": borne.get("Last_Maintenance__c"),
                 "session": {
                     "id": session["External_Id__c"],
                     "client_id": (session.get("Client__r") or {}).get("External_Id__c"),
