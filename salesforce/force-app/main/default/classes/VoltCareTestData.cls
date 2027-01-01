@@ -19,12 +19,16 @@ public class VoltCareTestData {
     /** A portal user with its Account and Contact, holding the given permission set. */
     public static User portalUser(String contactType, String permissionSetName) {
         User user = newPortalUser(contactType);
-        insert as system user;
-        if (permissionSetName != null) {
-            insert as system new PermissionSetAssignment(
-                AssigneeId = user.Id,
-                PermissionSetId = [SELECT Id FROM PermissionSet WHERE Name = :permissionSetName].Id
-            );
+        // Users and permission sets are setup objects: runAs keeps their inserts
+        // apart from the test's own records (Stations, Cases), avoiding MIXED_DML_OPERATION.
+        System.runAs(currentUser()) {
+            insert as system user;
+            if (permissionSetName != null) {
+                insert as system new PermissionSetAssignment(
+                    AssigneeId = user.Id,
+                    PermissionSetId = [SELECT Id FROM PermissionSet WHERE Name = :permissionSetName].Id
+                );
+            }
         }
         return [SELECT Id, ContactId, Contact.AccountId FROM User WHERE Id = :user.Id];
     }
@@ -84,12 +88,9 @@ public class VoltCareTestData {
 
     private static User owner() {
         if (accountOwner == null) {
-            UserRole role = new UserRole(Name = 'VoltCare test owner role');
-            insert as system role;
             String key = uniqueKey();
             accountOwner = new User(
                 ProfileId = UserInfo.getProfileId(),
-                UserRoleId = role.Id,
                 LastName = 'Owner ' + key,
                 Email = 'owner' + key + '@voltcare-test.example',
                 Username = 'owner' + key + '@voltcare-test.example',
@@ -99,8 +100,17 @@ public class VoltCareTestData {
                 EmailEncodingKey = 'UTF-8',
                 LanguageLocaleKey = 'en_US'
             );
-            insert as system accountOwner;
+            System.runAs(currentUser()) {
+                UserRole role = new UserRole(Name = 'VoltCare test owner role');
+                insert as system role;
+                accountOwner.UserRoleId = role.Id;
+                insert as system accountOwner;
+            }
         }
         return accountOwner;
+    }
+
+    private static User currentUser() {
+        return new User(Id = UserInfo.getUserId());
     }
 }
