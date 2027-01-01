@@ -284,7 +284,9 @@ public with sharing class BorneTelemetryHandler {
         if (event.Status__c != 'Disponible' && event.Status__c != 'En charge' && event.Status__c != 'Hors service') {
             return false;
         }
-        if (borne.Status__c == 'Hors service' && event.Status__c == 'Disponible') {
+        // A point that went out of service stays so until a technician repairs it in
+        // Salesforce (closing its Case): the charger itself cannot put it back in use.
+        if (borne.Status__c == 'Hors service' && event.Status__c != 'Hors service') {
             return false;
         }
         if (event.Status__c == 'Disponible' && hasActiveSession(borne.Id, sessionByExternalId)) {
