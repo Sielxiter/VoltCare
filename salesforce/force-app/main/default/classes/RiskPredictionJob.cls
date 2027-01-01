@@ -32,12 +32,17 @@ public without sharing class RiskPredictionJob implements Queueable, Database.Al
     /**
      * Keeps the latest complete charging measurement per charging point, skips
      * points scored less than THROTTLE_MINUTES ago, and enqueues one job.
+     *
+     * A point with an open Case (a preventive Case opened by a high score, or a
+     * breakdown) or out of service is not scored: the technician already has the
+     * alert. Predictions resume once its Cases are closed.
      */
     public static void enqueueFor(List<Borne_Telemetry__e> events, Map<String, Borne__c> borneByExternalId) {
         Map<String, Measurement> latest = new Map<String, Measurement>();
         for (Borne_Telemetry__e event : events) {
             Borne__c borne = borneByExternalId.get(event.Borne_Id__c);
-            if (borne == null || event.Event_Type__c != 'TELEMETRY' || event.Timestamp__c == null ||
+            if (borne == null || borne.Status__c == 'Hors service' ||
+                event.Event_Type__c != 'TELEMETRY' || event.Timestamp__c == null ||
                 event.Temperature__c == null || event.Voltage__c == null ||
                 event.Current__c == null || event.Energy__c == null) {
                 continue;
@@ -58,8 +63,31 @@ public without sharing class RiskPredictionJob implements Queueable, Database.Al
                 latest.put(event.Borne_Id__c, item);
             }
         }
+        removePointsUnderMaintenance(latest, borneByExternalId);
         if (!latest.isEmpty() && Limits.getQueueableJobs() < Limits.getLimitQueueableJobs()) {
             System.enqueueJob(new RiskPredictionJob(latest.values()));
+        }
+    }
+
+    private static void removePointsUnderMaintenance(
+        Map<String, Measurement> latest,
+        Map<String, Borne__c> borneByExternalId
+    ) {
+        if (latest.isEmpty()) {
+            return;
+        }
+        Map<Id, String> externalIdById = new Map<Id, String>();
+        for (String externalId : latest.keySet()) {
+            externalIdById.put(borneByExternalId.get(externalId).Id, externalId);
+        }
+        Set<Id> borneIds = externalIdById.keySet();
+        for (Case open : [
+            SELECT Borne__c
+            FROM Case
+            WHERE IsClosed = false AND Borne__c IN :borneIds
+            WITH SYSTEM_MODE
+        ]) {
+            latest.remove(externalIdById.get(open.Borne__c));
         }
     }
 
