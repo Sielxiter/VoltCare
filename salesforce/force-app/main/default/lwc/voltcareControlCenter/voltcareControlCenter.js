@@ -145,6 +145,10 @@ export default class VoltcareControlCenter extends LightningElement {
                 riskText: risk == null ? '—' : Math.round(risk),
                 riskClass: risk == null ? 'risk' : risk > 70 ? 'risk risk_high' : risk >= 40 ? 'risk risk_watch' : 'risk risk_low',
                 caseText: point.openCases === 1 ? '1 open Case' : `${point.openCases} open Cases`,
+                riskCaseText: point.riskCaseId
+                    ? `Case ${point.riskCaseNumber} opened at ${Math.round(point.riskCaseScore)}`
+                    : null,
+                riskCaseUrl: point.riskCaseId ? `/lightning/r/Case/${point.riskCaseId}/view` : null,
                 broken: point.status === 'Hors service',
                 url: `/lightning/r/Borne__c/${point.id}/view`
             };

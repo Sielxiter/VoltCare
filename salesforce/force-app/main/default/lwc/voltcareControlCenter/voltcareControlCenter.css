@@ -122,3 +122,7 @@
     gap: 0.25rem;
     margin-top: 0.5rem;
 }
+.risk-case {
+    color: #ba0517;
+    font-weight: 600;
+}

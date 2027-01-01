@@ -52,6 +52,9 @@
                             </header>
                             <p class="point-line">Risk <span class={point.riskClass}>{point.riskText}</span></p>
                             <p class="point-line hint">{point.caseText}</p>
+                            <template lwc:if={point.riskCaseText}>
+                                <p class="point-line"><a href={point.riskCaseUrl} class="risk-case">{point.riskCaseText}</a></p>
+                            </template>
                             <div class="point-actions">
                                 <lightning-button-icon icon-name="utility:warning" alternative-text="Break down"
                                     title="Break down now" data-id={point.id} data-name={point.code}
