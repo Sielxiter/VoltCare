@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Running__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description>Unchecked: the simulator pauses and sends no events.</description>
+    <label>Running</label>
+    <type>Checkbox</type>
+</CustomField>

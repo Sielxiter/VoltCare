@@ -1,0 +1,75 @@
+<template>
+    <lightning-card title="Control Center" icon-name="standard:custom_notification">
+        <div slot="actions">
+            <lightning-button label="Reset demo" icon-name="utility:refresh" variant="destructive-text"
+                onclick={handleReset} disabled={busy}></lightning-button>
+        </div>
+
+        <template lwc:if={loaded}>
+            <div class="slds-p-horizontal_medium">
+                <div class="tiles">
+                    <section class="tile tile_wide">
+                        <p class="tile-label">Simulator</p>
+                        <p><span class={simulatorBadge}>{simulatorLabel}</span></p>
+                        <div class="controls">
+                            <template lwc:if={running}>
+                                <lightning-button label="Pause" icon-name="utility:pause" onclick={handlePause}
+                                    disabled={busy}></lightning-button>
+                            </template>
+                            <template lwc:else>
+                                <lightning-button label="Start" icon-name="utility:play" variant="brand"
+                                    onclick={handleStart} disabled={busy}></lightning-button>
+                            </template>
+                            <lightning-radio-group name="speed" label="Speed" options={speeds} value={speed}
+                                type="button" onchange={handleSpeed} disabled={busy}></lightning-radio-group>
+                        </div>
+                        <p class="hint">{lastEventText}</p>
+                        <template lwc:if={noEvents}>
+                            <p class="warning">No events are arriving: start the simulator and the gateway on the computer.</p>
+                        </template>
+                    </section>
+                    <section class="tile">
+                        <p class="tile-label">AI service</p>
+                        <p><span class={aiBadge}>{aiLabel}</span></p>
+                    </section>
+                    <section class="tile">
+                        <p class="tile-label">API calls left today</p>
+                        <p class={apiClass}>{apiText}</p>
+                    </section>
+                    <section class="tile">
+                        <p class="tile-label">Open Cases</p>
+                        <p class="figure">{status.openCases}</p>
+                    </section>
+                </div>
+
+                <h2 class="section-title">Charging points</h2>
+                <div class="points">
+                    <template for:each={points} for:item="point">
+                        <article key={point.id} class={point.cardClass}>
+                            <header class="point-header">
+                                <a href={point.url} class="point-name">{point.code}</a>
+                                <span class="point-status">{point.status}</span>
+                            </header>
+                            <p class="point-line">Risk <span class={point.riskClass}>{point.riskText}</span></p>
+                            <p class="point-line hint">{point.caseText}</p>
+                            <div class="point-actions">
+                                <lightning-button-icon icon-name="utility:warning" alternative-text="Break down"
+                                    title="Break down now" data-id={point.id} data-name={point.code}
+                                    data-command="FAULT" onclick={handleCommand} disabled={busy}></lightning-button-icon>
+                                <lightning-button-icon icon-name="utility:trending" alternative-text="Wear out"
+                                    title="Wear out: the risk score climbs" data-id={point.id} data-name={point.code}
+                                    data-command="WEAR" onclick={handleCommand} disabled={busy}></lightning-button-icon>
+                                <lightning-button-icon icon-name="utility:settings" alternative-text="Repair"
+                                    title="Repair: close its Cases and reset wear" data-id={point.id}
+                                    data-name={point.code} onclick={handleRepair} disabled={busy}></lightning-button-icon>
+                            </div>
+                        </article>
+                    </template>
+                </div>
+            </div>
+        </template>
+        <template lwc:else>
+            <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+        </template>
+    </lightning-card>
+</template>

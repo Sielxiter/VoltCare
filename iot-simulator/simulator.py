@@ -49,6 +49,12 @@ STATUS_OUT_OF_SERVICE = "Hors service"
 STATE_TOPIC = "voltcare/state"
 # A snapshot older than this is ignored (for example a retained one from yesterday).
 MAX_STATE_AGE = timedelta(seconds=30)
+# Control Center commands older than this are not run (for example after a restart).
+MAX_COMMAND_AGE = timedelta(seconds=60)
+# A worn-out command sets the wear here: readings drift and the risk score passes 70.
+DEMO_WEAR = 0.65
+# Speeds accepted from the Control Center, in seconds between rounds.
+MIN_INTERVAL_SECONDS, MAX_INTERVAL_SECONDS = 3, 60
 # Sessions started in the customer portal have this external ID prefix.
 PORTAL_SESSION_PREFIX = "PORTAL-"
 # A customer's session ends when they press Stop; it is rarely cut by a fault.
@@ -97,6 +103,8 @@ class SimulatedBorne:
     last_aged_at: datetime | None = None
     # Last maintenance seen in Salesforce (a Case on this point was closed).
     maintained_at: datetime | None = None
+    # Time of the last Control Center command seen, so each one runs once.
+    command_at: datetime | None = None
 
     def event(self, event_type: str, **optional_fields: object) -> dict[str, object]:
         """Create the normalized payload consumed by the MQTT gateway."""
@@ -231,6 +239,31 @@ class SimulatedBorne:
             self.changed_at = sf_at
         return None
 
+    def apply_command(self, salesforce: dict[str, object] | None, now: datetime | None = None) -> dict[str, object] | None:
+        """Run a button pressed in the Control Center once. Return an event to send, or None.
+
+        FAULT breaks the point now. WEAR wears it out, so its readings drift and the
+        AI risk score climbs within about a minute.
+        """
+        command = (salesforce or {}).get("command") or {}
+        at = parse_timestamp(command.get("at"))
+        if at is None or (self.command_at is not None and at <= self.command_at):
+            return None
+        self.command_at = at
+        now = now or datetime.now(timezone.utc)
+        if now - at > MAX_COMMAND_AGE:
+            return None  # Pressed long ago, before this simulator was running.
+        if command.get("type") == "WEAR":
+            self.wear = max(self.wear, DEMO_WEAR)
+            print(f"{self.borne_id}: worn out from the Control Center (wear {self.wear:.0%})")
+            return None
+        if command.get("type") == "FAULT" and self.status != STATUS_OUT_OF_SERVICE:
+            print(f"{self.borne_id}: broken down from the Control Center")
+            self.status = STATUS_OUT_OF_SERVICE
+            self.clear_session()  # Salesforce interrupts the active session.
+            return self.event("FAULT", error_code="DEMO_FAULT")
+        return None
+
     def next_event(self) -> dict[str, object]:
         """Advance the charger state and return exactly one valid event."""
         self.age()
@@ -326,14 +359,35 @@ class SalesforceState:
         with self._lock:
             self._snapshot = snapshot
 
-    def bornes(self) -> dict[str, dict[str, object]]:
-        """Charging points by external ID, or nothing if the snapshot is missing or old."""
+    def _current(self) -> dict[str, object] | None:
         with self._lock:
             snapshot = self._snapshot
         if not snapshot:
-            return {}
+            return None
         age = datetime.now(timezone.utc) - parse_timestamp(snapshot["generated_at"])
-        return snapshot["bornes"] if age <= MAX_STATE_AGE else {}
+        return snapshot if age <= MAX_STATE_AGE else None
+
+    def bornes(self) -> dict[str, dict[str, object]]:
+        """Charging points by external ID, or nothing if the snapshot is missing or old."""
+        snapshot = self._current()
+        return snapshot["bornes"] if snapshot else {}
+
+    def control(self) -> tuple[bool, float]:
+        """Whether to run and the seconds between rounds, as set in the Control Center.
+
+        Without a recent snapshot or a control record, the simulator runs at its
+        configured interval, as before.
+        """
+        snapshot = self._current()
+        control = (snapshot or {}).get("control")
+        if not isinstance(control, dict):
+            return True, INTERVAL_SECONDS
+        try:
+            interval = float(control.get("interval_seconds") or INTERVAL_SECONDS)
+        except (TypeError, ValueError):
+            interval = INTERVAL_SECONDS
+        interval = min(MAX_INTERVAL_SECONDS, max(MIN_INTERVAL_SECONDS, interval))
+        return control.get("running") is not False, interval
 
 
 salesforce_state = SalesforceState()
@@ -382,13 +436,35 @@ def main() -> None:
     )
     if WEARING_POINTS:
         print(f"Wearing out quickly: {', '.join(sorted(WEARING_POINTS))} ({WEAR_PER_MINUTE:g} per minute of charging).")
+    paused = False
+    interval = INTERVAL_SECONDS
     try:
         while True:
+            running, new_interval = salesforce_state.control()
+            if not running:
+                if not paused:
+                    print("Paused from the Control Center.")
+                    paused = True
+                for borne in bornes:
+                    borne.last_aged_at = None  # No wear while paused.
+                time.sleep(1)
+                continue
+            if paused:
+                print("Resumed from the Control Center.")
+                paused = False
+            if new_interval != interval:
+                print(f"Speed set to one round every {new_interval:g} seconds.")
+                interval = new_interval
             state = salesforce_state.bornes()
             for borne in bornes:
-                event = borne.reconcile(state.get(borne.borne_id)) or borne.next_event()
+                salesforce = state.get(borne.borne_id)
+                event = (
+                    borne.apply_command(salesforce)
+                    or borne.reconcile(salesforce)
+                    or borne.next_event()
+                )
                 publish_event(client, event)
-            time.sleep(INTERVAL_SECONDS)
+            time.sleep(interval)
     except KeyboardInterrupt:
         print("\nSimulator stopped.")
     finally:

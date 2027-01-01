@@ -1,0 +1,124 @@
+.tiles {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 0.75rem;
+}
+@media (max-width: 64em) {
+    .tiles {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+.tile {
+    border: 1px solid #e5e5e5;
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    background: #fafaf9;
+}
+.tile-label {
+    color: #5c5c5c;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.35rem;
+}
+.figure {
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+.figure_alert {
+    color: #ba0517;
+}
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1rem;
+    margin: 0.5rem 0;
+}
+.badge {
+    display: inline-block;
+    border-radius: 1rem;
+    padding: 0.15rem 0.7rem;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+.badge_ok {
+    background: #cdefc4;
+    color: #194e31;
+}
+.badge_idle {
+    background: #e5e5e5;
+    color: #3e3e3c;
+}
+.badge_alert {
+    background: #fddde3;
+    color: #8e030f;
+}
+.hint {
+    color: #5c5c5c;
+    font-size: 0.8rem;
+}
+.warning {
+    color: #8c4b02;
+    font-size: 0.8rem;
+    margin-top: 0.25rem;
+}
+.section-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 1.25rem 0 0.5rem;
+}
+.points {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 0.75rem;
+}
+.point {
+    border: 1px solid #e5e5e5;
+    border-left-width: 0.35rem;
+    border-radius: 0.5rem;
+    padding: 0.6rem 0.75rem;
+}
+.point_available {
+    border-left-color: #2e844a;
+}
+.point_charging {
+    border-left-color: #0176d3;
+}
+.point_broken {
+    border-left-color: #ba0517;
+    background: #fef1f1;
+}
+.point-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.25rem;
+}
+.point-name {
+    font-weight: 700;
+}
+.point-status {
+    font-size: 0.75rem;
+    color: #5c5c5c;
+}
+.point-line {
+    font-size: 0.85rem;
+}
+.risk {
+    font-weight: 700;
+}
+.risk_low {
+    color: #2e844a;
+}
+.risk_watch {
+    color: #a96404;
+}
+.risk_high {
+    color: #ba0517;
+}
+.point-actions {
+    display: flex;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+}

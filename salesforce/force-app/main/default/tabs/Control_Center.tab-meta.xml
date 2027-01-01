@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomTab xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Start, pause and drive the IoT simulator for demos.</description>
+    <flexiPage>Control_Center</flexiPage>
+    <label>Control Center</label>
+    <motif>Custom67: Gears</motif>
+</CustomTab>

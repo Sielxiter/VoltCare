@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Interval_Seconds__c</fullName>
+    <defaultValue>10</defaultValue>
+    <description>Seconds between two rounds of events (one per charging point). Each event is one Salesforce API call.</description>
+    <label>Interval (seconds)</label>
+    <precision>3</precision>
+    <required>false</required>
+    <scale>0</scale>
+    <type>Number</type>
+</CustomField>
