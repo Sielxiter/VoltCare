@@ -86,6 +86,10 @@ higher current. The AI service sees this, the risk score climbs past 70 after ab
 8 minutes of charging, and Salesforce opens a preventive Case. Above 75 % wear,
 breakdowns become likely.
 
+While a point has an open Case (preventive or breakdown) or is out of service,
+Salesforce does not ask the AI service for new scores: the technician already has
+the alert, and the chart pauses until the Case is closed.
+
 Closing a Case on the point sets `Last_Maintenance__c`, and the simulator resets its
 wear to zero on the next sync; a repair after a breakdown does the same. The Charging
 Point record page shows the risk score history (`Risk_Score_History__c`, the last 60

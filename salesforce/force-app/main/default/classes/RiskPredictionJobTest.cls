@@ -103,7 +103,7 @@ private class RiskPredictionJobTest {
     }
 
     @IsTest static void onlyCompleteChargingTelemetryIsScoredAndThrottled() {
-        Borne__c point = [SELECT Id, External_Id__c, Risk_Score_Timestamp__c FROM Borne__c WHERE External_Id__c = 'B001'];
+        Borne__c point = [SELECT Id, External_Id__c, Status__c, Risk_Score_Timestamp__c FROM Borne__c WHERE External_Id__c = 'B001'];
         Map<String, Borne__c> byId = new Map<String, Borne__c>{ 'B001' => point };
         Datetime at = System.now();
         Borne_Telemetry__e idle = new Borne_Telemetry__e(Borne_Id__c = 'B001', Event_Type__c = 'TELEMETRY',
@@ -120,6 +120,33 @@ private class RiskPredictionJobTest {
         point.Risk_Score_Timestamp__c = at.addMinutes(-2);
         RiskPredictionJob.enqueueFor(new List<Borne_Telemetry__e>{ charging }, byId);
         System.assertEquals(1, Limits.getQueueableJobs());
+    }
+
+    @IsTest static void pointWithAnOpenCaseIsNotScored() {
+        Borne__c point = [SELECT Id, External_Id__c, Status__c, Risk_Score_Timestamp__c FROM Borne__c WHERE External_Id__c = 'B001'];
+        Map<String, Borne__c> byId = new Map<String, Borne__c>{ 'B001' => point };
+        Borne_Telemetry__e charging = new Borne_Telemetry__e(Borne_Id__c = 'B001', Event_Type__c = 'TELEMETRY',
+            Temperature__c = 30, Voltage__c = 230, Current__c = 16, Energy__c = 5, Timestamp__c = System.now());
+        Case preventive = new Case(Subject = 'High failure risk', Status = 'New', Borne__c = point.Id);
+        insert preventive;
+
+        RiskPredictionJob.enqueueFor(new List<Borne_Telemetry__e>{ charging }, byId);
+        System.assertEquals(0, Limits.getQueueableJobs(), 'No prediction while a Case is open');
+
+        preventive.Status = 'Closed';
+        update preventive;
+        RiskPredictionJob.enqueueFor(new List<Borne_Telemetry__e>{ charging }, byId);
+        System.assertEquals(1, Limits.getQueueableJobs(), 'Predictions resume once the Case is closed');
+    }
+
+    @IsTest static void outOfServicePointIsNotScored() {
+        Borne__c point = [SELECT Id, External_Id__c, Risk_Score_Timestamp__c FROM Borne__c WHERE External_Id__c = 'B001'];
+        point.Status__c = 'Hors service';
+        Borne_Telemetry__e charging = new Borne_Telemetry__e(Borne_Id__c = 'B001', Event_Type__c = 'TELEMETRY',
+            Temperature__c = 30, Voltage__c = 230, Current__c = 16, Energy__c = 5, Timestamp__c = System.now());
+
+        RiskPredictionJob.enqueueFor(new List<Borne_Telemetry__e>{ charging }, new Map<String, Borne__c>{ 'B001' => point });
+        System.assertEquals(0, Limits.getQueueableJobs());
     }
 
     @IsTest static void scoresAreKeptAsAHistory() {
