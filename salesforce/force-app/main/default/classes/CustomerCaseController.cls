@@ -44,10 +44,23 @@ public with sharing class CustomerCaseController {
                 Status = 'New',
                 Priority = 'Medium'
             );
+            problem.Assigned_Technician__c = chooseTechnician(borneId, problem.Priority);
             List<Group> queues = [SELECT Id FROM Group WHERE Type = 'Queue' AND DeveloperName = 'Maintenance_Queue' WITH SYSTEM_MODE LIMIT 1];
             if (!queues.isEmpty()) problem.OwnerId = queues[0].Id;
             insert as system problem;
             return [SELECT CaseNumber FROM Case WHERE Id = :problem.Id WITH SYSTEM_MODE].CaseNumber;
+        }
+
+        // Same rule as the fault and risk flows: the least busy technician of the station's
+        // sector, or of any sector when the report names no charging point.
+        Id chooseTechnician(Id borneId, String priority) {
+            TechnicianAssigner.Request request = new TechnicianAssigner.Request();
+            request.priority = priority;
+            if (borneId != null) {
+                List<Borne__c> bornes = [SELECT Station__r.Routing_Sector__c FROM Borne__c WHERE Id = :borneId WITH SYSTEM_MODE];
+                if (!bornes.isEmpty()) request.sector = bornes[0].Station__r?.Routing_Sector__c;
+            }
+            return TechnicianAssigner.choose(new List<TechnicianAssigner.Request>{ request })[0].technicianId;
         }
     }
 }
